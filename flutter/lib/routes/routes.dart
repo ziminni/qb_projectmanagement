@@ -13,6 +13,7 @@ import '../features/auth/views/choose_role_page.dart';
 import '../features/auth/views/module_settings_page.dart';
 import '../features/landing/views/landing_page.dart';
 import '../features/auth/views/profile_page.dart';
+import '../features/reports/views/reports_page.dart';
 import '../features/schedule/views/import_export_page.dart';
 import '../features/schedule/views/planned_materials_page.dart';
 import '../features/schedule/views/schedule_categories_page.dart';
@@ -160,6 +161,7 @@ abstract final class AppRoutes {
   static const variationOrderNew = '/variation-orders/new';
   static String variationOrder(int id) => '$variationOrders/$id';
   static const importExport = '/import-export';
+  static const reports = '/reports';
   static const retention = '/retention';
   static const expenseReports = '/expense-reports';
 
@@ -234,7 +236,8 @@ final _featureRoutes = <GoRoute>[
   _route(AppRoutes.profile, (_) => const ProfilePage()),
   _route(
     AppRoutes.settings,
-    (state) => ModuleSettingsPage(section: state.uri.queryParameters['section']),
+    (state) =>
+        ModuleSettingsPage(section: state.uri.queryParameters['section']),
   ),
   // user_management
   _route(
@@ -381,10 +384,7 @@ final _featureRoutes = <GoRoute>[
   _route(AppRoutes.siteInventory, (_) => const SiteInventoryPage()),
   _route(AppRoutes.payables, (_) => const PayablesPage()),
   // billing
-  _route(
-    AppRoutes.accountantDashboard,
-    (_) => const AccountantDashboardPage(),
-  ),
+  _route(AppRoutes.accountantDashboard, (_) => const AccountantDashboardPage()),
   _route(AppRoutes.billings, (_) => const BillingsPage()),
   _route(
     AppRoutes.billingNew,
@@ -396,6 +396,7 @@ final _featureRoutes = <GoRoute>[
   ),
   _route(AppRoutes.variationOrders, (_) => const VariationOrdersPage()),
   _route(AppRoutes.importExport, (_) => const ImportExportPage()),
+  _route(AppRoutes.reports, (_) => const ReportsPage()),
   _route(
     AppRoutes.variationOrderNew,
     (state) => VariationOrderFormPage(projectId: _queryId(state, 'projectId')),

@@ -377,10 +377,7 @@ class _SidebarBrandHeader extends StatelessWidget {
     );
 
     final brandContent = Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: collapsed ? 4 : 6,
-        vertical: 4,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: collapsed ? 4 : 6, vertical: 4),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: collapsed ? Alignment.center : Alignment.centerLeft,
@@ -448,10 +445,7 @@ class _SidebarBrandHeader extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            finish.raised.withValues(alpha: 0.95),
-            finish.background,
-          ],
+          colors: [finish.raised.withValues(alpha: 0.95), finish.background],
         ),
       ),
       child: Column(
@@ -526,7 +520,9 @@ class _SidebarUserFooter extends StatelessWidget {
     final name = user.fullName.trim().isEmpty ? user.email : user.fullName;
     final initials = _initials(name);
     final onAccent = accent.onPrimary;
-    final activeTextColor = finish.isDark ? accent.light : accent.onLightSurface;
+    final activeTextColor = finish.isDark
+        ? accent.light
+        : accent.onLightSurface;
 
     if (compact) {
       return Padding(

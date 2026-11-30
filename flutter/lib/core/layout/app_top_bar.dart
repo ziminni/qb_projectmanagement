@@ -219,10 +219,14 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
         return 'Track progress billings, collections, and statements.';
       case 'variation orders':
         return 'Review scope changes and revised contract amounts.';
+      case 'reports':
+        return 'Single-project executive summary across schedule, DUPA costs, billing, procurement, and site activity.';
       case 'import & export':
-        return 'Export DPWH Bar Chart templates or import schedules and DUPA workbooks.';
+        return 'Export blank DPWH Gantt chart and DUPA Excel templates.';
       case 'user management':
         return 'Manage staff directory, roles, and access permissions.';
+      case 'equipment list':
+        return 'Manage Queen Builders tools and machinery available to borrow on site.';
       case 'audit log':
         return 'Track approvals, orders, deliveries, payments, and admin changes.';
       case 'system health':

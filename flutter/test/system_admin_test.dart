@@ -197,4 +197,45 @@ void main() {
     await tester.tap(find.text('Retry sync'));
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'admin manages Equipment master list and it feeds the project borrow dropdown',
+    (tester) async {
+      await pumpApp(tester, size: const Size(1400, 900));
+      await signInAs(tester, 'maria@example.ph');
+
+      await goTo(tester, '/admin/equipment');
+      expect(find.text('Equipment master list'), findsOneWidget);
+
+      await tester.tap(find.text('Add equipment'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Name'),
+        'Jackhammer',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jackhammer'), findsOneWidget);
+
+      // Switch to Foreman and verify Jackhammer appears in the borrow dropdown.
+      await tester.tap(find.byTooltip('Log out'));
+      await tester.pumpAndSettle();
+      await signInAs(tester, 'ana@example.ph');
+      await goTo(tester, '/projects/1/equipment');
+
+      await tester.tap(find.text('Borrow / request equipment'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.widgetWithText(
+          DropdownButtonFormField<int?>,
+          'Queen Builders equipment / tool *',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Jackhammer').last, findsOneWidget);
+    },
+  );
 }

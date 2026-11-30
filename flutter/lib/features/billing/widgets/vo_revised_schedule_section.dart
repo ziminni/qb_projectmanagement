@@ -46,6 +46,7 @@ class _VoRevisedScheduleSectionState extends State<VoRevisedScheduleSection> {
   String? _fileName;
   Uint8List? _fileBytes;
   bool _loadingBarChart = false;
+  bool _loadingDupa = false;
   bool _showChangedOnly = true;
   String? _error;
 
@@ -114,32 +115,224 @@ class _VoRevisedScheduleSectionState extends State<VoRevisedScheduleSection> {
       itemName: '${item['name'] ?? ''}',
     );
     if (result == null || !mounted) return;
+    _applyDupas({itemIndex: result});
+  }
 
+  static String _normItemNo(Object? v) =>
+      '${v ?? ''}'.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+
+  /// One DUPA workbook → every added/modified item whose Item No. matches a sheet.
+  Future<void> _bulkImportDupa() async {
+    setState(() {
+      _error = null;
+      _loadingDupa = true;
+    });
+    try {
+      final picked = await pickSpreadsheetFile();
+      if (picked == null) return;
+      final resp = await _billing.previewVoDupa(
+        fileName: picked.name,
+        bytes: picked.bytes,
+      );
+      if (!mounted) return;
+      final bySheet = <String, Map<String, dynamic>>{
+        for (final d in (resp['items'] as List<dynamic>? ?? const []))
+          if (d is Map<String, dynamic>) _normItemNo(d['item_no']): d,
+      };
+      final rows =
+          (widget.revisedSchedule?['items'] as List<dynamic>? ?? const []);
+      final matches = <int, Map<String, dynamic>>{};
+      final missing = <Map<String, dynamic>>[];
+      for (var i = 0; i < rows.length; i++) {
+        final row = rows[i];
+        if (row is! Map<String, dynamic>) continue;
+        final st = '${row['status'] ?? 'unchanged'}';
+        if (st == 'unchanged' || st == 'removed') continue;
+        final dupa = bySheet[_normItemNo(row['item_no'])];
+        if (dupa != null) {
+          matches[i] = dupa;
+        } else {
+          missing.add(row);
+        }
+      }
+      final usedKeys = {
+        for (final i in matches.keys)
+          _normItemNo((rows[i] as Map<String, dynamic>)['item_no']),
+      };
+      final unused = [
+        for (final e in bySheet.entries)
+          if (!usedKeys.contains(e.key)) e.value,
+      ];
+      final matchedRows = [
+        for (final e in matches.entries)
+          (row: rows[e.key] as Map<String, dynamic>, dupa: e.value),
+      ];
+      if (matches.isNotEmpty) _applyDupas(matches);
+      if (!mounted) return;
+      await _showBulkResult(
+        fileName: picked.name,
+        matched: matchedRows,
+        missing: missing,
+        unused: unused,
+      );
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _loadingDupa = false);
+    }
+  }
+
+  Future<void> _showBulkResult({
+    required String fileName,
+    required List<({Map<String, dynamic> row, Map<String, dynamic> dupa})>
+    matched,
+    required List<Map<String, dynamic>> missing,
+    required List<Map<String, dynamic>> unused,
+  }) {
+    final theme = Theme.of(context);
+    Widget header(String text, Color color) => Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
+      child: Text(
+        text,
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+    String label(Map<String, dynamic> r) =>
+        '${r['item_no'] ?? ''} — ${r['name'] ?? ''}';
+
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('DUPA import results'),
+        content: SizedBox(
+          width: 640,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$fileName · ${matched.length} matched · '
+                  '${missing.length} missing · ${unused.length} unused sheet(s)',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (matched.isNotEmpty) ...[
+                  header('Matched', AppColors.success),
+                  for (final m in matched)
+                    Builder(
+                      builder: (_) {
+                        final chart = JsonUtils.toDoubleOrNull(
+                          m.row['new_budget'],
+                        );
+                        final dupa = JsonUtils.toDoubleOrNull(m.dupa['budget']);
+                        final off =
+                            chart != null &&
+                            dupa != null &&
+                            (chart - dupa).abs() >= 1;
+                        return ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            off
+                                ? Icons.warning_amber_rounded
+                                : Icons.check_circle_outline,
+                            color: off ? AppColors.warning : AppColors.success,
+                            size: 20,
+                          ),
+                          title: Text(label(m.row)),
+                          subtitle: Text(
+                            [
+                              'Sheet: ${m.dupa['sheet'] ?? ''}',
+                              if (widget.showCosts && dupa != null)
+                                'DUPA ${Formatters.peso(dupa)}',
+                              if (widget.showCosts && chart != null)
+                                'Bar chart ${Formatters.peso(chart)}',
+                              if (off) 'amounts differ — DUPA total applied',
+                            ].join(' · '),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+                if (missing.isNotEmpty) ...[
+                  header(
+                    'No DUPA sheet found (attach manually)',
+                    AppColors.error,
+                  ),
+                  for (final r in missing)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.error_outline,
+                        color: AppColors.error,
+                        size: 20,
+                      ),
+                      title: Text(label(r)),
+                    ),
+                ],
+                if (unused.isNotEmpty) ...[
+                  header(
+                    'Sheets not matched to a flagged item',
+                    AppColors.textSecondary,
+                  ),
+                  for (final d in unused)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(
+                        Icons.remove_circle_outline,
+                        size: 20,
+                      ),
+                      title: Text(label(d)),
+                      subtitle: Text('Sheet: ${d['sheet'] ?? ''}'),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _applyDupas(Map<int, Map<String, dynamic>> byIndex) {
     final sched = Map<String, dynamic>.from(widget.revisedSchedule ?? {});
     final items = [
       for (final raw in (sched['items'] as List<dynamic>? ?? const []))
         if (raw is Map<String, dynamic>) Map<String, dynamic>.from(raw),
     ];
-    if (itemIndex < 0 || itemIndex >= items.length) return;
+    for (final MapEntry(key: itemIndex, value: result) in byIndex.entries) {
+      if (itemIndex < 0 || itemIndex >= items.length) continue;
 
-    final updated = Map<String, dynamic>.from(items[itemIndex]);
-    updated['dupa_breakdown'] = result['dupa_breakdown'];
-    updated['dupa_materials'] = result['materials'] ?? const [];
-    // If the DUPA carries an authoritative Total Adjusted Cost, sync new_budget & deltas.
-    final dupaBudget = JsonUtils.toDoubleOrNull(result['budget']);
-    if (dupaBudget != null) {
-      updated['new_budget'] = dupaBudget.toStringAsFixed(2);
-      final oldBudget = JsonUtils.toDoubleOrNull(updated['old_budget']) ?? 0;
-      updated['cost_delta'] = (dupaBudget - oldBudget).toStringAsFixed(2);
-      if (updated['status'] == 'unchanged' &&
-          (dupaBudget - oldBudget).abs() >= 0.01) {
-        updated['status'] = 'cost_changed';
-      } else if (updated['status'] == 'schedule_changed' &&
-          (dupaBudget - oldBudget).abs() >= 0.01) {
-        updated['status'] = 'cost_and_schedule_changed';
+      final updated = Map<String, dynamic>.from(items[itemIndex]);
+      updated['dupa_breakdown'] = result['dupa_breakdown'];
+      updated['dupa_materials'] = result['materials'] ?? const [];
+      // If the DUPA carries an authoritative Total Adjusted Cost, sync new_budget & deltas.
+      final dupaBudget = JsonUtils.toDoubleOrNull(result['budget']);
+      if (dupaBudget != null) {
+        updated['new_budget'] = dupaBudget.toStringAsFixed(2);
+        final oldBudget = JsonUtils.toDoubleOrNull(updated['old_budget']) ?? 0;
+        updated['cost_delta'] = (dupaBudget - oldBudget).toStringAsFixed(2);
+        if (updated['status'] == 'unchanged' &&
+            (dupaBudget - oldBudget).abs() >= 0.01) {
+          updated['status'] = 'cost_changed';
+        } else if (updated['status'] == 'schedule_changed' &&
+            (dupaBudget - oldBudget).abs() >= 0.01) {
+          updated['status'] = 'cost_and_schedule_changed';
+        }
       }
+      items[itemIndex] = updated;
     }
-    items[itemIndex] = updated;
 
     // Recompute totals so net_cost_impact stays 100% consistent.
     var additives = 0.0;
@@ -168,7 +361,7 @@ class _VoRevisedScheduleSectionState extends State<VoRevisedScheduleSection> {
     if (dupa is! Map<String, dynamic>) return;
     showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: Row(
           children: [
             const Icon(Icons.receipt_long_outlined, size: 22),
@@ -195,7 +388,7 @@ class _VoRevisedScheduleSectionState extends State<VoRevisedScheduleSection> {
         ),
         actions: [
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Close'),
           ),
         ],
@@ -286,6 +479,17 @@ class _VoRevisedScheduleSectionState extends State<VoRevisedScheduleSection> {
                     color: cs.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
                   ),
+                ),
+              if (widget.showCosts && changedCount > 0)
+                OutlinedButton.icon(
+                  onPressed: _loadingDupa ? null : _bulkImportDupa,
+                  icon: _loadingDupa
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.library_add_outlined, size: 18),
+                  label: const Text('Bulk import DUPA (.xlsx)'),
                 ),
             ],
           ),
@@ -484,7 +688,9 @@ class _VoRevisedScheduleSectionState extends State<VoRevisedScheduleSection> {
                               Icons.table_chart_outlined,
                               size: 16,
                             ),
-                            label: Text(hasDupa ? 'Update DUPA' : 'Import DUPA'),
+                            label: Text(
+                              hasDupa ? 'Update DUPA' : 'Import DUPA',
+                            ),
                           ),
                       ],
                     ),

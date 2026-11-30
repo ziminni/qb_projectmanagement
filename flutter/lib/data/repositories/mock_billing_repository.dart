@@ -470,7 +470,15 @@ class MockBillingRepository implements BillingRepository {
     required Uint8List bytes,
     String? itemNo,
     String? sheetName,
-  }) async => {
+  }) async {
+    final r = _mockVoDupa(itemNo, sheetName);
+    return {
+      ...r,
+      'items': [r['item']],
+    };
+  }
+
+  Map<String, dynamic> _mockVoDupa(String? itemNo, String? sheetName) => {
     'sheet': sheetName ?? (itemNo ?? 'B.7(2)'),
     'sheets': [sheetName ?? (itemNo ?? 'B.7(2)')],
     'item': {

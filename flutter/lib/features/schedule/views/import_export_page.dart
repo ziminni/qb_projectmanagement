@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_radii.dart';
@@ -8,17 +7,9 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/platform/desktop_files.dart';
 import '../../../core/utils/app_messages.dart';
 import '../../../core/utils/page_padding.dart';
-import '../../../data/models/project.dart';
-import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/schedule_repository.dart';
-import '../../../data/services/session_service.dart';
-import '../../../routes/routes.dart';
-import '../../../shared/widgets/app_section_card.dart';
-import '../widgets/dupa_import_dialog.dart';
-import '../widgets/items_import_dialog.dart';
 
-/// Import & Export hub for DPWH SF-INFR-41 Bar Chart templates (Original &
-/// Variation Order Revised) and quick project schedule / DUPA imports.
+/// Export hub, grouped into categories. Only "Excel templates" for now.
 class ImportExportPage extends StatefulWidget {
   const ImportExportPage({super.key});
 
@@ -28,47 +19,14 @@ class ImportExportPage extends StatefulWidget {
 
 class _ImportExportPageState extends State<ImportExportPage> {
   final _schedule = getIt<ScheduleRepository>();
-  final _projectsRepo = getIt<ProjectRepository>();
-  final _session = getIt<SessionService>();
-
-  List<Project> _projects = const [];
-  int? _selectedProjectId;
-  bool _loadingProjects = true;
   String? _downloadingVariant;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadProjects();
-  }
-
-  Future<void> _loadProjects() async {
-    try {
-      final list = await _projectsRepo.getProjectsFor(
-        _session.user!.id,
-        _session.activeRole!,
-      );
-      if (!mounted) return;
-      setState(() {
-        _projects = list;
-        _selectedProjectId = list.isNotEmpty ? list.first.id : null;
-        _loadingProjects = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loadingProjects = false);
-    }
-  }
-
-  Future<void> _exportTemplate({
-    required String variant,
-    required String fileName,
-  }) async {
+  Future<void> _export(String variant, String fileName) async {
     setState(() => _downloadingVariant = variant);
     try {
       final bytes = await _schedule.downloadBarChartTemplate(variant: variant);
+      if (!mounted) return;
       if (bytes.isEmpty) {
-        if (!mounted) return;
         showAppMessage(
           context,
           'Template download requires API mode (connect to the backend server).',
@@ -86,214 +44,176 @@ class _ImportExportPageState extends State<ImportExportPage> {
     }
   }
 
-  Future<void> _importBarChartIntoProject() async {
-    final pid = _selectedProjectId;
-    if (pid == null) return;
-    final count = await ItemsImportDialog.show(context, projectId: pid);
-    if (count == null || !mounted) return;
-    showSuccessAlert(
-      context,
-      'Imported $count item${count == 1 ? '' : 's'} of work.',
-    );
-  }
-
-  Future<void> _importDupaIntoProject() async {
-    final pid = _selectedProjectId;
-    if (pid == null) return;
-    final result = await DupaImportDialog.show(context, projectId: pid);
-    if (result == null || !mounted) return;
-    showSuccessAlert(
-      context,
-      'Imported DUPA (${result.itemsImported} item(s), '
-      '${result.materialsImported} planned material(s)).',
-    );
-  }
+  Widget _card(_Template t) => _TemplateCard(
+    template: t,
+    busy: _downloadingVariant == t.variant,
+    disabled: _downloadingVariant != null,
+    onExport: () => _export(t.variant, t.fileName),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    final exportCard = AppSectionCard(
-      title: 'Export Excel Templates (.xlsx)',
-      subtitle:
-          'Blank DPWH Bar Chart and DUPA templates with built-in formulas ready to fill out in Excel',
-      icon: Icons.file_download_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _TemplateRow(
-            title: 'Original Bar Chart Template',
-            badge: 'DPWH SF-INFR-41',
-            description:
-                'Blank DPWH Bar Chart schedule template with formulas, bar conditional '
-                'formatting, and S-Curve. Use this for new projects (and save a copy '
-                'if revising for a Variation Order).',
-            fileName: 'DPWH_Bar_Chart_Original_Template.xlsx',
-            busy: _downloadingVariant == 'original',
-            disabled: _downloadingVariant != null,
-            onExport: () => _exportTemplate(
-              variant: 'original',
-              fileName: 'DPWH_Bar_Chart_Original_Template.xlsx',
-            ),
-          ),
-          const Divider(height: AppSpacing.xl),
-          _TemplateRow(
-            title: 'DUPA Breakdown Template',
-            badge: 'Sections A–J · Sheet: DUPA',
-            description:
-                'Blank Queen Builders DPWH Detailed Unit Price Analysis (DUPA) sheet '
-                'with Labor (A), Equipment (B), Materials (C), and Direct/Adjusted '
-                'Cost formulas (D–J). Duplicate the DUPA tab per Item of Work.',
-            fileName: 'DPWH_DUPA_Template.xlsx',
-            busy: _downloadingVariant == 'dupa',
-            disabled: _downloadingVariant != null,
-            onExport: () => _exportTemplate(
-              variant: 'dupa',
-              fileName: 'DPWH_DUPA_Template.xlsx',
-            ),
-          ),
-        ],
-      ),
-    );
-
-    final importCard = AppSectionCard(
-      title: 'Import Schedules & DUPA',
-      subtitle:
-          'Start a new project or Variation Order from Excel, or import directly into an existing project',
-      icon: Icons.file_upload_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            children: [
-              FilledButton.icon(
-                onPressed: () => context.go(AppRoutes.projectNew),
-                icon: const Icon(Icons.add_business_outlined, size: 18),
-                label: const Text('New project with Bar Chart'),
-              ),
-              FilledButton.tonalIcon(
-                onPressed: () => context.go(AppRoutes.variationOrderNew),
-                icon: const Icon(Icons.difference_outlined, size: 18),
-                label: const Text('New Variation Order (Revised Bar Chart)'),
-              ),
-            ],
-          ),
-          const Divider(height: AppSpacing.xl),
-          Text(
-            'Import into an existing project',
-            style: theme.textTheme.titleSmall,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          if (_loadingProjects)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-              child: LinearProgressIndicator(),
-            )
-          else if (_projects.isEmpty)
-            Text(
-              'No projects yet. Create a project above first to import schedules or DUPA files into it.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-            )
-          else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DropdownButtonFormField<int>(
-                  initialValue: _selectedProjectId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Target project',
-                    isDense: true,
-                  ),
-                  items: [
-                    for (final p in _projects)
-                      DropdownMenuItem(
-                        value: p.id,
-                        child: Text(
-                          '${p.code} · ${p.name}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _selectedProjectId = v),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _selectedProjectId == null
-                          ? null
-                          : _importBarChartIntoProject,
-                      icon: const Icon(Icons.upload_file_rounded, size: 18),
-                      label: const Text('Import Bar Chart'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _selectedProjectId == null
-                          ? null
-                          : _importDupaIntoProject,
-                      icon: const Icon(Icons.table_chart_outlined, size: 18),
-                      label: const Text('Import DUPA (A–J)'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-        ],
-      ),
-    );
-
     return ListView(
       padding: pagePadding(context),
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth >= 980) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 6, child: exportCard),
-                  const SizedBox(width: AppSpacing.lg),
-                  Expanded(flex: 5, child: importCard),
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                exportCard,
-                const SizedBox(height: AppSpacing.lg),
-                importCard,
-              ],
-            );
-          },
+        _Category(
+          title: 'Excel templates',
+          subtitle:
+              'Blank DPWH workbooks with built-in formulas, ready to fill '
+              'out in Excel and import back into a project.',
+          children: [for (final t in _templates) _card(t)],
         ),
+        // Add more _Category sections (e.g. project exports) below.
       ],
     );
   }
 }
 
-class _TemplateRow extends StatelessWidget {
-  const _TemplateRow({
+class _Template {
+  const _Template({
+    required this.variant,
+    required this.fileName,
     required this.title,
     required this.badge,
+    required this.icon,
     required this.description,
-    required this.fileName,
+    required this.includes,
+  });
+
+  final String variant;
+  final String fileName;
+  final String title;
+  final String badge;
+  final IconData icon;
+  final String description;
+  final List<String> includes;
+}
+
+const _templates = [
+  _Template(
+    variant: 'original',
+    fileName: 'DPWH_Bar_Chart_Original_Template.xlsx',
+    title: 'Original Gantt Chart',
+    badge: 'DPWH SF-INFR-41',
+    icon: Icons.view_timeline_outlined,
+    description:
+        'Bar Chart schedule for new projects. Save a copy when revising for '
+        'a Variation Order.',
+    includes: [
+      'Items of Work with duration & day to start',
+      'Conditional-format Gantt bars',
+      'Weighted S-Curve',
+    ],
+  ),
+  _Template(
+    variant: 'dupa',
+    fileName: 'DPWH_DUPA_Template.xlsx',
+    title: 'DUPA',
+    badge: 'Sections A–J',
+    icon: Icons.receipt_long_outlined,
+    description:
+        'Detailed Unit Price Analysis. Duplicate the DUPA tab once per Item '
+        'of Work.',
+    includes: [
+      'Labor (A), Equipment (B), Materials (C)',
+      'Direct cost, OCM, profit & VAT (D–I)',
+      'Total adjusted & unit cost (J)',
+    ],
+  ),
+];
+
+/// A titled group of cards laid out in a responsive grid.
+class _Category extends StatelessWidget {
+  const _Category({
+    required this.title,
+    required this.subtitle,
+    required this.children,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 4,
+                height: 20,
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: AppRadii.smAll,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            subtitle,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          LayoutBuilder(
+            builder: (context, c) {
+              final cols = c.maxWidth >= 760 ? 2 : 1;
+              // Rows of [cols] cards; IntrinsicHeight + stretch gives every
+              // card in a row the height of the tallest one.
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < children.length; i += cols) ...[
+                    if (i > 0) const SizedBox(height: AppSpacing.lg),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var j = i; j < i + cols; j++) ...[
+                            if (j > i) const SizedBox(width: AppSpacing.lg),
+                            Expanded(
+                              child: j < children.length
+                                  ? children[j]
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TemplateCard extends StatelessWidget {
+  const _TemplateCard({
+    required this.template,
     required this.busy,
     required this.disabled,
     required this.onExport,
   });
 
-  final String title;
-  final String badge;
-  final String description;
-  final String fileName;
+  final _Template template;
   final bool busy;
   final bool disabled;
   final VoidCallback onExport;
@@ -302,61 +222,104 @@ class _TemplateRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(title, style: theme.textTheme.titleSmall),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      borderRadius: AppRadii.smAll,
-                    ),
-                    child: Text(
-                      badge,
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: cs.onSurfaceVariant,
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: cs.primary.withValues(alpha: 0.14),
+                    borderRadius: AppRadii.mdAll,
                   ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                description,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: cs.onSurfaceVariant,
+                  child: Icon(template.icon, color: cs.onPrimaryContainer),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(template.title, style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: const BoxDecoration(
+                          color: AppColors.primaryContainer,
+                          borderRadius: AppRadii.smAll,
+                        ),
+                        child: Text(
+                          template.badge,
+                          style: const TextStyle(
+                            color: AppColors.brandGoldText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(template.description, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: AppSpacing.md),
+            for (final line in template.includes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_rounded,
+                      size: 16,
+                      color: AppColors.success,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: Text(line, style: muted)),
+                  ],
                 ),
               ),
-            ],
-          ),
+            // Pushes the export footer to the bottom so both cards align.
+            const Spacer(),
+            const Divider(height: AppSpacing.xl),
+            Row(
+              children: [
+                const Icon(Icons.description_outlined, size: 16),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    template.fileName,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                FilledButton.icon(
+                  onPressed: disabled ? null : onExport,
+                  icon: busy
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download_rounded, size: 18),
+                  label: const Text('Export .xlsx'),
+                ),
+              ],
+            ),
+          ],
         ),
-        const SizedBox(width: AppSpacing.lg),
-        FilledButton.tonalIcon(
-          onPressed: disabled ? null : onExport,
-          icon: busy
-              ? const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.download_rounded, size: 18),
-          label: const Text('Export template'),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -80,7 +80,8 @@ class _AppShellState extends State<AppShell> {
   final List<String> _history = [];
   String? _poppingTo;
   AppRole? _lastRole;
-  late final LocalSettingsService _localSettings = getIt<LocalSettingsService>();
+  late final LocalSettingsService _localSettings =
+      getIt<LocalSettingsService>();
 
   @override
   void initState() {

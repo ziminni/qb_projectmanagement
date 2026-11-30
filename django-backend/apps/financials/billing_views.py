@@ -18,6 +18,7 @@ it may not learn that an unissued bill exists.
 # Pyright runs without django-stubs/DRF stubs (untyped managers, actions).
 # pyright: reportAttributeAccessIssue=false, reportArgumentType=false, reportGeneralTypeIssues=false
 
+from decimal import Decimal
 import mimetypes
 import uuid
 from pathlib import Path
@@ -494,18 +495,18 @@ class VariationOrderViewSet(viewsets.GenericViewSet,
         if chosen is None:
             chosen = parsed[0]
 
-        return Response({
-            'sheet': chosen['sheet'],
-            'sheets': [p['sheet'] for p in parsed],
-            'item': {
-                'sheet': chosen['sheet'],
-                'item_no': chosen['item_no'],
-                'name': chosen['name'],
-                'budget': str(chosen['budget']) if chosen['budget'] is not None else None,
-                'labor_budget': str(chosen['labor_budget']) if chosen['labor_budget'] is not None else None,
-                'equipment_budget': str(chosen['equipment_budget']) if chosen['equipment_budget'] is not None else None,
-                'material_budget': str(chosen['material_budget']) if chosen['material_budget'] is not None else None,
-                'dupa_breakdown': chosen['dupa_breakdown'],
+        def _row(item):
+            def _s(v):
+                return str(v) if v is not None else None
+            return {
+                'sheet': item['sheet'],
+                'item_no': item['item_no'],
+                'name': item['name'],
+                'budget': _s(item['budget']),
+                'labor_budget': _s(item['labor_budget']),
+                'equipment_budget': _s(item['equipment_budget']),
+                'material_budget': _s(item['material_budget']),
+                'dupa_breakdown': item['dupa_breakdown'],
                 'materials': [
                     {
                         'name': m['name'],
@@ -514,9 +515,17 @@ class VariationOrderViewSet(viewsets.GenericViewSet,
                         'unit_cost': str(m['unit_cost']),
                         'amount': str((m['planned_qty'] * m['unit_cost']).quantize(Decimal('0.01'))),
                     }
-                    for m in chosen['materials']
+                    for m in item['materials']
                 ],
-            },
+            }
+
+        # `items` carries every sheet so the VO form can bulk-attach DUPAs to
+        # all flagged items from one workbook.
+        return Response({
+            'sheet': chosen['sheet'],
+            'sheets': [p['sheet'] for p in parsed],
+            'item': _row(chosen),
+            'items': [_row(p) for p in parsed],
         })
 
     # -- photo uploads (stored in private MEDIA_ROOT/vo_photos) ---------------

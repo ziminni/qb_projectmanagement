@@ -8,17 +8,26 @@ import '../../data/services/progress_calculator.dart';
 /// Planned vs. actual cumulative progress. Points come from
 /// `computeSCurve`, so the curve agrees with the progress bar.
 class AppSCurveChart extends StatelessWidget {
-  const AppSCurveChart({super.key, required this.points, this.height = 220});
+  const AppSCurveChart({
+    super.key,
+    required this.points,
+    this.height = 220,
+    this.expand = false,
+  });
 
   final List<SCurvePoint> points;
   final double height;
+
+  /// When true inside a bounded-height parent, stretches the chart canvas to
+  /// fill remaining vertical space (with [height] as its minimum height).
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     if (points.length < 2) {
-      return SizedBox(
-        height: 80,
+      final empty = ConstrainedBox(
+        constraints: BoxConstraints(minHeight: expand ? height : 80),
         child: Center(
           child: Text(
             'Not enough schedule data yet.',
@@ -26,29 +35,34 @@ class AppSCurveChart extends StatelessWidget {
           ),
         ),
       );
+      return expand ? Column(children: [Expanded(child: empty)]) : empty;
     }
     final latest = points.lastWhere(
       (p) => p.actual != null,
       orElse: () => points.first,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          label:
-              'S-curve. Planned ${(latest.planned * 100).round()}%, actual '
-              '${((latest.actual ?? 0) * 100).round()}% as of the latest point.',
-          child: SizedBox(
-            height: height,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _SCurvePainter(
-                points: points,
-                labelStyle: textTheme.labelSmall!,
-              ),
+    final canvas = Semantics(
+      label:
+          'S-curve. Planned ${(latest.planned * 100).round()}%, actual '
+          '${((latest.actual ?? 0) * 100).round()}% as of the latest point.',
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: SizedBox(
+          height: expand ? null : height,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _SCurvePainter(
+              points: points,
+              labelStyle: textTheme.labelSmall!,
             ),
           ),
         ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (expand) Expanded(child: canvas) else canvas,
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.lg,

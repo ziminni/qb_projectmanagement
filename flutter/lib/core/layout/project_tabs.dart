@@ -15,10 +15,7 @@ enum ProjectTab {
     AppRole.siteEngineer,
     AppRole.accountant,
   ]),
-  labor('Labor', 'labor', [
-    AppRole.siteEngineer,
-    AppRole.accountant,
-  ]),
+  labor('Labor', 'labor', [AppRole.siteEngineer, AppRole.accountant]),
   financials('Financials', 'financials', [AppRole.owner, AppRole.accountant]),
   documents('Documents', 'documents', _siteTeam);
 
