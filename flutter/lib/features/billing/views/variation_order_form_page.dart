@@ -6,6 +6,7 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/app_messages.dart';
 import '../../../core/utils/finance_access.dart';
+import '../../../core/utils/input_parsers.dart';
 import '../../../core/utils/page_padding.dart';
 import '../../../data/models/variation_order.dart';
 import '../../../data/services/billing_rules.dart';
@@ -32,6 +33,8 @@ class VariationOrderFormPage extends StatefulWidget {
 class _VariationOrderFormPageState extends State<VariationOrderFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _description = TextEditingController();
+  final _amount = TextEditingController();
+  final _days = TextEditingController(text: '0');
   late final _vm = VariationOrderFormViewModel(
     voId: widget.voId,
     initialProjectId: widget.projectId,
@@ -47,12 +50,18 @@ class _VariationOrderFormPageState extends State<VariationOrderFormPage> {
       final e = _vm.existing;
       if (e == null) return;
       _description.text = e.description;
+      _amount.text = InputParsers.amountText(
+        e.type == VariationOrderType.deductive ? e.amount.abs() : e.amount,
+      );
+      _days.text = '${e.daysImpact}';
     });
   }
 
   @override
   void dispose() {
     _description.dispose();
+    _amount.dispose();
+    _days.dispose();
     _vm.dispose();
     super.dispose();
   }
@@ -62,7 +71,11 @@ class _VariationOrderFormPageState extends State<VariationOrderFormPage> {
     final isNew = _vm.existing == null;
     final ok = await reportAction(
       context,
-      _vm.save(description: _description.text),
+      _vm.save(
+        description: _description.text,
+        manualAmount: canSeeFinance() ? InputParsers.amount(_amount.text) : 0,
+        manualDaysImpact: InputParsers.integer(_days.text) ?? 0,
+      ),
     );
     if (ok && mounted) {
       final voLabel = _vm.savedVoNo ?? 'Variation order';
@@ -160,6 +173,78 @@ class _VariationOrderFormPageState extends State<VariationOrderFormPage> {
                           onChanged: vm.setRevisedSchedule,
                         ),
                       ),
+                    if (!vm.hasRevisedSchedule) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      AppSectionCard(
+                        title: 'Cost & schedule impact',
+                        subtitle:
+                            'Manual fallback when no revised Bar Chart (.xlsx) is attached',
+                        icon: Icons.calculate_outlined,
+                        child: LayoutBuilder(
+                          builder: (context, c) {
+                            final amountField = finance
+                                ? TextFormField(
+                                    controller: _amount,
+                                    decoration: InputDecoration(
+                                      labelText:
+                                          vm.type == VariationOrderType.change
+                                          ? 'Cost impact (− for savings)'
+                                          : vm.type ==
+                                                VariationOrderType.deductive
+                                          ? 'Amount deducted'
+                                          : 'Amount added',
+                                      prefixText: '₱ ',
+                                    ),
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                          signed: true,
+                                        ),
+                                    validator: (v) =>
+                                        BillingRules.validateVoAmount(
+                                          vm.type,
+                                          InputParsers.amount(v),
+                                        ),
+                                  )
+                                : null;
+                            final daysField = TextFormField(
+                              controller: _days,
+                              decoration: const InputDecoration(
+                                labelText: 'Additional days (schedule change)',
+                                helperText:
+                                    'Days added (+) or saved (−); 0 for no change',
+                              ),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    signed: true,
+                                  ),
+                              validator: (v) => InputParsers.integer(v) == null
+                                  ? 'Enter whole days.'
+                                  : null,
+                            );
+                            if (amountField == null) return daysField;
+                            if (c.maxWidth < 520) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  amountField,
+                                  const SizedBox(height: AppSpacing.md),
+                                  daysField,
+                                ],
+                              );
+                            }
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: amountField),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(child: daysField),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.lg),
                     AppSectionCard(
                       title: 'Supporting photos (optional)',

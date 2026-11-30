@@ -6,6 +6,7 @@ import '../../../data/models/project.dart';
 import '../../../data/models/variation_order.dart';
 import '../../../data/repositories/billing_repository.dart';
 import '../../../data/repositories/project_repository.dart';
+import '../../../data/services/billing_rules.dart';
 import '../../../data/services/business_rule_exception.dart';
 import '../../../data/services/session_service.dart';
 
@@ -59,12 +60,13 @@ class VariationOrderFormViewModel extends ChangeNotifier with ActionRunner {
   Future<void> load() async {
     try {
       final role = _session.activeRole!;
-      _options = (await _projects.getProjectsFor(
-        _session.user!.id,
-        role,
-      )).where((p) =>
-          p.status != ProjectStatus.completed &&
-          p.status != ProjectStatus.closed).toList();
+      _options = (await _projects.getProjectsFor(_session.user!.id, role))
+          .where(
+            (p) =>
+                p.status != ProjectStatus.completed &&
+                p.status != ProjectStatus.closed,
+          )
+          .toList();
       if (voId != null) {
         _existing = (await _billing.getVariationOrder(voId!))?.order;
         if (_existing == null) {
@@ -153,19 +155,25 @@ class VariationOrderFormViewModel extends ChangeNotifier with ActionRunner {
     notifyListeners();
   }
 
-  Future<String?> save({required String description}) => runAction(() async {
+  Future<String?> save({
+    required String description,
+    double? manualAmount,
+    int? manualDaysImpact,
+  }) => runAction(() async {
     if (projectId == null) {
       throw const BusinessRuleException('Choose the project.');
     }
-    if (!hasRevisedSchedule) {
-      throw const BusinessRuleException(
-        'Upload the revised Bar Chart (.xlsx) before saving this variation order.',
-      );
-    }
 
-    final derivedDays = (revisedSchedule?['days_impact'] as int?) ?? 0;
-    final derivedAmount =
-        JsonUtils.toDoubleOrNull(revisedSchedule?['net_cost_impact']) ?? 0;
+    final int derivedDays;
+    final double derivedAmount;
+    if (hasRevisedSchedule) {
+      derivedDays = (revisedSchedule?['days_impact'] as int?) ?? 0;
+      derivedAmount =
+          JsonUtils.toDoubleOrNull(revisedSchedule?['net_cost_impact']) ?? 0;
+    } else {
+      derivedDays = manualDaysImpact ?? 0;
+      derivedAmount = BillingRules.signedAmount(type, manualAmount ?? 0);
+    }
 
     final base =
         _existing ??

@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:buildpro_frontend/core/di/service_locator.dart';
+import 'package:buildpro_frontend/core/platform/desktop_files.dart';
 import 'package:buildpro_frontend/data/models/app_role.dart';
 import 'package:buildpro_frontend/data/models/project.dart';
 import 'package:buildpro_frontend/data/models/project_assignment.dart';
@@ -327,10 +330,7 @@ void main() {
     await tester.tap(find.text('Mark Villanueva').last);
     await tester.pumpAndSettle();
     await tester.tap(
-      find.widgetWithText(
-        DropdownButtonFormField<int>,
-        'Foreman',
-      ),
+      find.widgetWithText(DropdownButtonFormField<int>, 'Foreman'),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ana Bautista').last);
@@ -339,11 +339,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(InkWell, 'Target end date'));
+
+    // Target end date stays locked on new projects and is auto-filled by the
+    // imported DPWH Bar Chart (.xlsx).
+    debugPickSpreadsheetFile = () async => (
+      name: 'DPWH_Bar_Chart_Mock_Data.xlsx',
+      bytes: Uint8List.fromList([1, 2, 3]),
+    );
+    addTearDown(() => debugPickSpreadsheetFile = null);
+    final chooseBarChart = find.text('Choose Bar Chart (.xlsx)');
+    await tester.ensureVisible(chooseBarChart);
+    await tester.tap(chooseBarChart);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('28'));
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    expect(find.text('DPWH_Bar_Chart_Mock_Data.xlsx'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Next: Location'));
     await tester.tap(find.text('Next: Location'));
     await tester.pumpAndSettle();
 
@@ -359,24 +369,16 @@ void main() {
     await tester.tap(find.text('Next: Budget'));
     await tester.pumpAndSettle();
 
-    // Step 3: categories cannot add up to more than the contract.
+    // Step 3: contract amount is auto-filled from Bar Chart (editable) and
+    // Bar Chart items of work are staged automatically.
+    expect(
+      find.textContaining('2 Items of Work ready from Bar Chart'),
+      findsOneWidget,
+    );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Contract amount'),
       '850000',
     );
-    await tester.tap(find.widgetWithText(ActionChip, 'Foundation'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ActionChip, 'Roofing'));
-    await tester.pumpAndSettle();
-    final budgets = find.widgetWithText(TextFormField, 'Budget');
-    await tester.enterText(budgets.at(0), '600000');
-    await tester.enterText(budgets.at(1), '400000');
-    await tester.pumpAndSettle();
-    expect(find.text('Over by'), findsOneWidget);
-    await tester.tap(find.text('Next: Review'));
-    await tester.pumpAndSettle();
-    expect(find.text('Step 3 of 4 · Budget'), findsOneWidget);
-    await tester.enterText(budgets.at(1), '250000');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next: Review'));
     await tester.pumpAndSettle();
@@ -397,11 +399,11 @@ void main() {
     );
     expect(created.status, ProjectStatus.requested);
     expect(created.hasPin, isTrue);
+    expect(created.targetEndDate.isAfter(created.startDate), isTrue);
     final categories = await getIt<ScheduleRepository>().getCategories(
       created.id,
     );
-    expect(categories.map((c) => c.name), ['Foundation', 'Roofing']);
-    expect(categories.map((c) => c.budget), [600000, 250000]);
+    expect(categories, hasLength(2));
   });
 
   testWidgets('PM sees overview with team and can put a project on hold', (

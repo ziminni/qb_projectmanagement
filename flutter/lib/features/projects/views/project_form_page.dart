@@ -273,7 +273,9 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
   bool _validateStep() {
     var ok = _formKey.currentState!.validate();
     if (_step == 0) {
-      final dateError = ProjectRules.validateDates(_start, _end);
+      final dateError = _vm.isNew && _start != null && _end == null
+          ? 'Import the Bar Chart (.xlsx) below to auto-fill the target end date.'
+          : ProjectRules.validateDates(_start, _end);
       setState(() => _dateError = dateError);
       ok = ok && dateError == null;
     }

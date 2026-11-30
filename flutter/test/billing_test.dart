@@ -356,7 +356,15 @@ void main() {
     await signInAs(tester, 'ramon@example.ph');
     await goTo(tester, '/variation-orders/new');
 
-    // Default type: Added work -> 1 photo slot for what is to be added.
+    // Default type: Design change -> 2 photo slots (current vs. new).
+    expect(find.text('Current / existing condition'), findsOneWidget);
+    expect(find.text('New / proposed design'), findsOneWidget);
+    expect(find.byKey(const ValueKey('vo-photo-primary')), findsOneWidget);
+    expect(find.byKey(const ValueKey('vo-photo-secondary')), findsOneWidget);
+
+    // Switch to Added work -> 1 photo slot for what is to be added.
+    await tester.tap(find.text('Added work'));
+    await tester.pumpAndSettle();
     expect(find.text('Photo evidence of work to add'), findsOneWidget);
     expect(find.byKey(const ValueKey('vo-photo-primary')), findsOneWidget);
     expect(find.byKey(const ValueKey('vo-photo-secondary')), findsNothing);
@@ -367,56 +375,49 @@ void main() {
     expect(find.text('Photos of work to be removed'), findsOneWidget);
     expect(find.byKey(const ValueKey('vo-photo-primary')), findsOneWidget);
     expect(find.byKey(const ValueKey('vo-photo-secondary')), findsNothing);
-
-    // Switch to Design change -> 2 photo slots (current vs. new).
-    await tester.tap(find.text('Design change'));
-    await tester.pumpAndSettle();
-    expect(find.text('Current / existing condition'), findsOneWidget);
-    expect(find.text('New / proposed design'), findsOneWidget);
-    expect(find.byKey(const ValueKey('vo-photo-primary')), findsOneWidget);
-    expect(find.byKey(const ValueKey('vo-photo-secondary')), findsOneWidget);
   });
 
-  testWidgets('VO detail page displays attached photos and opens preview popup', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    final billing = getIt<BillingRepository>();
-    final created = await billing.saveVariationOrder(
-      const VariationOrder(
-        id: 0,
-        projectId: 1,
-        voNo: '',
-        type: VariationOrderType.change,
-        description: 'Revised balcony railing design',
-        amount: 25000,
-        daysImpact: 2,
-        status: VariationOrderStatus.proposed,
-        primaryAttachments: [
-          'mock://existing-balcony.jpg',
-          'mock://existing-angle2.jpg',
-        ],
-        secondaryAttachments: ['mock://new-railing.png'],
-      ),
-      userId: 3,
-    );
+  testWidgets(
+    'VO detail page displays attached photos and opens preview popup',
+    (tester) async {
+      await pumpApp(tester);
+      final billing = getIt<BillingRepository>();
+      final created = await billing.saveVariationOrder(
+        const VariationOrder(
+          id: 0,
+          projectId: 1,
+          voNo: '',
+          type: VariationOrderType.change,
+          description: 'Revised balcony railing design',
+          amount: 25000,
+          daysImpact: 2,
+          status: VariationOrderStatus.proposed,
+          primaryAttachments: [
+            'mock://existing-balcony.jpg',
+            'mock://existing-angle2.jpg',
+          ],
+          secondaryAttachments: ['mock://new-railing.png'],
+        ),
+        userId: 3,
+      );
 
-    await signInAs(tester, 'ramon@example.ph');
-    await goTo(tester, '/variation-orders/${created.id}');
+      await signInAs(tester, 'ramon@example.ph');
+      await goTo(tester, '/variation-orders/${created.id}');
 
-    expect(find.text('Photo evidence'), findsOneWidget);
-    expect(find.text('Current / existing condition'), findsOneWidget);
-    expect(find.text('New / proposed design'), findsOneWidget);
-    expect(find.text('existing-balcony.jpg'), findsOneWidget);
-    expect(find.text('existing-angle2.jpg'), findsOneWidget);
-    expect(find.text('new-railing.png'), findsOneWidget);
+      expect(find.text('Photo evidence'), findsOneWidget);
+      expect(find.text('Current / existing condition'), findsOneWidget);
+      expect(find.text('New / proposed design'), findsOneWidget);
+      expect(find.text('existing-balcony.jpg'), findsOneWidget);
+      expect(find.text('existing-angle2.jpg'), findsOneWidget);
+      expect(find.text('new-railing.png'), findsOneWidget);
 
-    // Tapping a photo opens the preview dialog.
-    await tester.tap(find.text('existing-balcony.jpg'));
-    await tester.pumpAndSettle();
-    expect(find.byType(Dialog), findsOneWidget);
-    expect(find.byType(InteractiveViewer), findsOneWidget);
-  });
+      // Tapping a photo opens the preview dialog.
+      await tester.tap(find.text('existing-balcony.jpg'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'after creating and sending a VO, Back returns to Variation orders list instead of the Add VO form',
@@ -427,10 +428,12 @@ void main() {
 
       await tester.tap(find.text('Raise a VO'));
       await tester.pumpAndSettle();
-      expect(find.text('Raise a variation order'), findsOneWidget);
+      expect(find.text('Variation order details'), findsOneWidget);
 
+      await tester.tap(find.text('Added work'));
+      await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Description of the change'),
+        find.widgetWithText(TextFormField, 'Description / justification'),
         'Add extra garden faucet',
       );
       await tester.enterText(
@@ -441,10 +444,13 @@ void main() {
         find.widgetWithText(TextFormField, 'Additional days (schedule change)'),
         '1',
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Draft'));
+      final saveBtn = find.widgetWithText(FilledButton, 'Save variation order');
+      await tester.ensureVisible(saveBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(saveBtn);
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('added as draft'), findsOneWidget);
+      expect(find.textContaining('saved as draft'), findsOneWidget);
       expect(find.text('Send to client'), findsOneWidget);
       expect(find.text('Export VO'), findsNothing);
       await tester.tap(find.text('Send to client'));
@@ -455,7 +461,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Total variation orders'), findsOneWidget);
-      expect(find.text('Raise a variation order'), findsNothing);
+      expect(find.text('Variation order details'), findsNothing);
     },
   );
 
@@ -483,16 +489,14 @@ void main() {
       );
 
       await goTo(tester, '/projects/1/gantt');
-      expect(find.text('Original'), findsOneWidget);
-      // Original view hides the VO rows until a VO version is selected.
+      expect(find.text('Planned (W1, W2, …)'), findsOneWidget);
+      // Planned view hides the VO rows until a VO version is selected.
       expect(find.text('Variation orders'), findsNothing);
 
       // Select the newly added VO (+10d) from the dropdown bar.
-      await tester.tap(find.byType(DropdownButton<int?>));
+      await tester.tap(find.byType(DropdownButton<int>));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.text('Variation Order 3 (+10d · Proposed)').last,
-      );
+      await tester.tap(find.text('Variation Order 3 (+10d · Proposed)').last);
       await tester.pumpAndSettle();
 
       expect(find.text('Variation orders'), findsOneWidget);

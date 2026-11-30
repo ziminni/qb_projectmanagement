@@ -1,7 +1,13 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../data/services/business_rule_exception.dart';
+
+/// Test seam for `.xlsx` file selection without opening native OS dialogs.
+@visibleForTesting
+Future<({String name, Uint8List bytes})?> Function()? debugPickSpreadsheetFile;
 
 /// The OS command that hands [path] to its default program.
 ///
@@ -102,6 +108,7 @@ Future<Uint8List> readFileBytes(String path) async {
 /// Opens the native OS file picker filtered to Excel `.xlsx` workbooks.
 /// Returns the selected file's `(name, bytes)`, or `null` if cancelled.
 Future<({String name, Uint8List bytes})?> pickSpreadsheetFile() async {
+  if (debugPickSpreadsheetFile != null) return debugPickSpreadsheetFile!();
   String? selectedPath;
   if (Platform.isMacOS) {
     final res = await Process.run('osascript', [

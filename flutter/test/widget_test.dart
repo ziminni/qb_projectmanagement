@@ -13,17 +13,17 @@ void main() {
     await signInAs(tester, 'ramon@example.ph');
     expect(find.text('Dashboard'), findsWidgets);
 
-    await tester.tap(find.text('My projects').first);
+    await tester.tap(find.byTooltip('My projects'));
     await tester.pumpAndSettle();
     expect(find.text('Two-storey residence, Villanueva'), findsOneWidget);
     expect(find.text('37%'), findsOneWidget);
 
     await tester.tap(find.text('Two-storey residence, Villanueva'));
     await tester.pumpAndSettle();
-    expect(find.text('37% complete'), findsOneWidget);
+    expect(find.text('37%'), findsWidgets);
     expect(find.text('S-curve'), findsOneWidget);
 
-    await tester.tap(find.text('Categories and to-dos'));
+    await tester.tap(find.text('Items of work'));
     await tester.pumpAndSettle();
     expect(find.text('Foundation'), findsOneWidget);
     expect(find.text('Earned value'), findsOneWidget);
@@ -31,7 +31,7 @@ void main() {
 
     await tester.tap(find.text('Gantt'));
     await tester.pumpAndSettle();
-    expect(find.text('Category % complete'), findsOneWidget);
+    expect(find.text('Planned (W1, W2, …)'), findsOneWidget);
   });
 
   testWidgets('client cannot open the internal project detail', (tester) async {
