@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_radii.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/services/procurement_rules.dart';
@@ -53,17 +54,26 @@ class ProcurementBudgetCard extends StatelessWidget {
           ],
           if (check.exceedsBudget)
             Container(
-              margin: const EdgeInsets.only(top: 8),
-              padding: const EdgeInsets.all(12),
-              color: AppColors.warningContainer,
+              margin: const EdgeInsets.only(top: AppSpacing.sm),
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSunken,
+                borderRadius: AppRadii.smAll,
+                border: Border.all(color: AppColors.border),
+              ),
               child: const Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: AppColors.warning),
-                  SizedBox(width: 8),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 18,
+                    color: AppColors.error,
+                  ),
+                  SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
                       'This exceeds the remaining category budget. Check it '
                       'before approving.',
+                      style: TextStyle(color: AppColors.error),
                     ),
                   ),
                 ],

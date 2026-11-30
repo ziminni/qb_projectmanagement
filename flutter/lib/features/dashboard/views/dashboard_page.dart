@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/layout/project_tabs.dart';
@@ -56,7 +55,6 @@ class DashboardPage extends StatelessWidget {
             value: '$waiting',
             detail: waiting == 0 ? 'All clear' : 'Open inbox',
             icon: Icons.inbox_rounded,
-            color: waiting == 0 ? AppColors.success : AppColors.accent,
             onTap: () => context.go(AppRoutes.approvals),
           ),
           DashboardStatTile(
@@ -64,7 +62,6 @@ class DashboardPage extends StatelessWidget {
             value: '${vm.behind.length}',
             detail: 'Past the threshold in Settings',
             icon: Icons.warning_amber_rounded,
-            color: vm.behind.isEmpty ? AppColors.success : AppColors.warning,
           ),
           if (seesFinance && vm.billed != null)
             DashboardStatTile(
@@ -73,7 +70,6 @@ class DashboardPage extends StatelessWidget {
               detail:
                   'collected of ${Formatters.pesoWhole(vm.billed!.billed)} billed',
               icon: Icons.receipt_long_rounded,
-              color: AppColors.info,
               progress: vm.billed!.billed > 0
                   ? vm.billed!.collected / vm.billed!.billed
                   : 0,
@@ -87,7 +83,6 @@ class DashboardPage extends StatelessWidget {
                   'of ${Formatters.pesoWhole(vm.activeContractValue)} '
                   'contract value',
               icon: Icons.trending_up_rounded,
-              color: AppColors.success,
               progress: vm.activeContractValue > 0
                   ? vm.activeEarnedValue / vm.activeContractValue
                   : 0,
@@ -170,10 +165,14 @@ class DashboardPage extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final pad = pagePadding(context);
-              final width = constraints.maxWidth - pad.horizontal;
+              final width = (constraints.maxWidth - pad.horizontal).clamp(
+                0.0,
+                double.infinity,
+              );
               final columns = (width / 210).floor().clamp(1, tiles.length);
-              final tileWidth =
-                  (width - AppSpacing.lg * (columns - 1)) / columns;
+              final tileWidth = columns == 1
+                  ? width
+                  : (width - AppSpacing.lg * (columns - 1)) / columns;
               final wide = width >= 900;
               return ListView(
                 padding: pad.copyWith(top: AppSpacing.xl),

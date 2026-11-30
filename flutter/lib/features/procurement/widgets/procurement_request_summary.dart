@@ -30,28 +30,27 @@ class ProcurementRequestedItems extends StatelessWidget {
 
   Widget? _planBadge(MaterialRequestItem i) {
     if (i.isUnplanned) {
-      return _chip('Unplanned', AppColors.warningContainer, AppColors.warning);
+      return _chip('Unplanned', AppColors.textPrimary);
     }
     if (i.isOverPlan) {
       return _chip(
         'Over DUPA (${Formatters.number(i.plannedQty!)} ${i.unit})',
-        AppColors.warningContainer,
-        AppColors.warning,
+        AppColors.textPrimary,
       );
     }
     if (i.isPlanned) {
-      return _chip(
-        'DUPA planned',
-        AppColors.successContainer,
-        AppColors.success,
-      );
+      return _chip('DUPA planned', AppColors.textSecondary);
     }
     return null;
   }
 
-  Widget _chip(String label, Color bg, Color fg) => Container(
+  Widget _chip(String label, Color fg) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(color: bg, borderRadius: AppRadii.smAll),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceSunken,
+      borderRadius: AppRadii.smAll,
+      border: Border.all(color: AppColors.border),
+    ),
     child: Text(
       label,
       style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700),
@@ -123,7 +122,9 @@ class ProcurementRequestedItems extends StatelessWidget {
                       ? Icons.check_circle
                       : Icons.radio_button_unchecked,
                   size: 20,
-                  color: i.isCovered ? AppColors.success : null,
+                  color: i.isCovered
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
                 ),
                 title: _titleRow(i),
                 subtitle: Text(_subtitleText(i)),
@@ -153,36 +154,46 @@ class ProcurementSiteCounts extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: counts.isEmpty
           ? const ListTile(title: Text('Nothing was on site to count.'))
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columns: const [
-                  DataColumn(label: Text('Material')),
-                  DataColumn(label: Text('System'), numeric: true),
-                  DataColumn(label: Text('Counted'), numeric: true),
-                  DataColumn(label: Text('Difference'), numeric: true),
-                ],
-                rows: [
-                  for (final c in counts)
-                    DataRow(
-                      cells: [
-                        DataCell(Text(c.name)),
-                        DataCell(Text('${q(c.expected)} ${c.unit}')),
-                        DataCell(Text('${q(c.counted)} ${c.unit}')),
-                        DataCell(
-                          Text(
-                            c.difference == 0
-                                ? '—'
-                                : '${c.difference > 0 ? '+' : ''}${q(c.difference)}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: c.difference < 0 ? AppColors.error : null,
-                            ),
-                          ),
-                        ),
-                      ],
+          : LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                  child: DataTable(
+                    headingRowColor: const WidgetStatePropertyAll(
+                      AppColors.tableHeader,
                     ),
-                ],
+                    columns: const [
+                      DataColumn(label: Text('Material')),
+                      DataColumn(label: Text('System'), numeric: true),
+                      DataColumn(label: Text('Counted'), numeric: true),
+                      DataColumn(label: Text('Difference'), numeric: true),
+                    ],
+                    rows: [
+                      for (final c in counts)
+                        DataRow(
+                          cells: [
+                            DataCell(Text(c.name)),
+                            DataCell(Text('${q(c.expected)} ${c.unit}')),
+                            DataCell(Text('${q(c.counted)} ${c.unit}')),
+                            DataCell(
+                              Text(
+                                c.difference == 0
+                                    ? '—'
+                                    : '${c.difference > 0 ? '+' : ''}${q(c.difference)}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: c.difference < 0
+                                      ? AppColors.error
+                                      : null,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
     );

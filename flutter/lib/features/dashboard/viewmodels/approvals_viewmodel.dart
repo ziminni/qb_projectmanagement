@@ -64,9 +64,8 @@ class ApprovalsViewModel extends ChangeNotifier {
         if (name != null && name.isNotEmpty) name,
       ].join(' · ');
     }
-    final entries = [
-      for (final e in map.entries) (id: e.key, label: e.value),
-    ]..sort((a, b) => a.label.compareTo(b.label));
+    final entries = [for (final e in map.entries) (id: e.key, label: e.value)]
+      ..sort((a, b) => a.label.compareTo(b.label));
     return entries;
   }
 

@@ -46,66 +46,79 @@ class _DailyReportsPhotoDialogState extends State<DailyReportsPhotoDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Add photo'),
-      content: SizedBox(
-        width: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              useApi
-                  ? 'Choose the site photo from this machine.'
-                  : 'Camera capture is not connected yet; a placeholder photo '
-                        'is saved with your caption.',
-              style: Theme.of(context).textTheme.bodySmall,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 400.0);
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: const Text('Add photo'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    useApi
+                        ? 'Choose the site photo from this machine.'
+                        : 'Camera capture is not connected yet; a placeholder photo '
+                              'is saved with your caption.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if (useApi) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _pick,
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: Text(
+                        _bytes == null ? 'Choose photo' : 'Replace photo',
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _caption,
+                    autofocus: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Caption',
+                      hintText: 'e.g. Column formworks, grid B',
+                    ),
+                  ),
+                ],
+              ),
             ),
-            if (useApi) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _pick,
-                icon: const Icon(Icons.photo_library_outlined),
-                label: Text(_bytes == null ? 'Choose photo' : 'Replace photo'),
-              ),
-            ],
-            const SizedBox(height: 16),
-            TextField(
-              controller: _caption,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Caption',
-                hintText: 'e.g. Column formworks, grid B',
-              ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              // The server stores the file itself, so a caption is not a photo.
+              onPressed: useApi && _bytes == null
+                  ? null
+                  : () => Navigator.of(context).pop(
+                      PhotoDraft(
+                        fileUrl: useApi
+                            ? null
+                            : 'mock://photos/'
+                                  '${DateTime.now().microsecondsSinceEpoch}',
+                        bytes: _bytes,
+                        caption: _caption.text.trim().isEmpty
+                            ? null
+                            : _caption.text.trim(),
+                        takenAt: DateTime.now(),
+                      ),
+                    ),
+              child: const Text('Add'),
             ),
           ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          // The server stores the file itself, so a caption is not a photo.
-          onPressed: useApi && _bytes == null
-              ? null
-              : () => Navigator.of(context).pop(
-                  PhotoDraft(
-                    fileUrl: useApi
-                        ? null
-                        : 'mock://photos/'
-                              '${DateTime.now().microsecondsSinceEpoch}',
-                    bytes: _bytes,
-                    caption: _caption.text.trim().isEmpty
-                        ? null
-                        : _caption.text.trim(),
-                    takenAt: DateTime.now(),
-                  ),
-                ),
-          child: const Text('Add'),
-        ),
-      ],
+        );
+      },
     );
   }
 }

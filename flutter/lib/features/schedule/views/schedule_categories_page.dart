@@ -102,10 +102,8 @@ class ScheduleCategoriesPage extends StatelessWidget {
                 ? () => _importItemDupa(context, vm, item.category)
                 : null,
             onViewDupa: vm.showCosts && item.category.hasDupaBreakdown
-                ? () => DupaBreakdownDialog.show(
-                    context,
-                    category: item.category,
-                  )
+                ? () =>
+                      DupaBreakdownDialog.show(context, category: item.category)
                 : null,
             onSetDone: vm.canMarkDone
                 ? (todo, done) => _report(context, vm.setDone(todo, done))

@@ -142,24 +142,11 @@ class _Category extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 20,
-                decoration: const BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: AppRadii.smAll,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+          Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
@@ -226,48 +213,43 @@ class _TemplateCard extends StatelessWidget {
       color: cs.onSurfaceVariant,
     );
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadii.lgAll,
+        side: BorderSide(color: cs.outlineVariant),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: cs.primary.withValues(alpha: 0.14),
-                    borderRadius: AppRadii.mdAll,
+                Text(
+                  template.title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-                  child: Icon(template.icon, color: cs.onPrimaryContainer),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(template.title, style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 2),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: const BoxDecoration(
-                          color: AppColors.primaryContainer,
-                          borderRadius: AppRadii.smAll,
-                        ),
-                        child: Text(
-                          template.badge,
-                          style: const TextStyle(
-                            color: AppColors.brandGoldText,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSunken,
+                    borderRadius: AppRadii.smAll,
+                    border: Border.all(color: cs.outlineVariant),
+                  ),
+                  child: Text(
+                    template.badge,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -282,8 +264,8 @@ class _TemplateCard extends StatelessWidget {
                   children: [
                     const Icon(
                       Icons.check_rounded,
-                      size: 16,
-                      color: AppColors.success,
+                      size: 15,
+                      color: AppColors.textSecondary,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(child: Text(line, style: muted)),
@@ -293,18 +275,22 @@ class _TemplateCard extends StatelessWidget {
             // Pushes the export footer to the bottom so both cards align.
             const Spacer(),
             const Divider(height: AppSpacing.xl),
-            Row(
+            // ponytail: Wrap, not LayoutBuilder - the card sits inside an
+            // IntrinsicHeight row and LayoutBuilder cannot answer intrinsic
+            // height queries. Wrap drops the button to its own run on narrow
+            // cards without needing the incoming width.
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Icon(Icons.description_outlined, size: 16),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    template.fileName,
-                    overflow: TextOverflow.ellipsis,
-                    style: muted,
-                  ),
+                Text(
+                  template.fileName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: muted,
                 ),
-                const SizedBox(width: AppSpacing.md),
                 FilledButton.icon(
                   onPressed: disabled ? null : onExport,
                   icon: busy

@@ -114,81 +114,99 @@ class _ScheduleTodoFormDialogState extends State<ScheduleTodoFormDialog> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.initialTitle != null;
-    return AlertDialog(
-      title: Text(editing ? 'Edit to-do' : 'Add to-do'),
-      content: SizedBox(
-        width: 400,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.categoryName,
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Allowed range: ${Formatters.dateRange(widget.firstDate, widget.lastDate)} '
-                '(${widget.lastDate.difference(widget.firstDate).inDays + 1} days)',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                controller: _title,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Title',
-                  hintText: 'e.g. Rebar installation',
-                ),
-                validator: ScheduleRules.validateTodoTitle,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppDateField(
-                      label: 'Start',
-                      value: _start,
-                      hasError: _dateError != null,
-                      onTap: () => _pick(start: true),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: AppDateField(
-                      label: 'End',
-                      value: _end,
-                      hasError: _dateError != null,
-                      onTap: () => _pick(start: false),
-                    ),
-                  ),
-                ],
-              ),
-              if (_dateError != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  _dateError!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 400.0);
+        final compact = dialogWidth < 340;
+        final startField = AppDateField(
+          label: 'Start',
+          value: _start,
+          hasError: _dateError != null,
+          onTap: () => _pick(start: true),
+        );
+        final endField = AppDateField(
+          label: 'End',
+          value: _end,
+          hasError: _dateError != null,
+          onTap: () => _pick(start: false),
+        );
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: Text(editing ? 'Save' : 'Add')),
-      ],
+          title: Text(editing ? 'Edit to-do' : 'Add to-do'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      widget.categoryName,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Allowed range: ${Formatters.dateRange(widget.firstDate, widget.lastDate)} '
+                      '(${widget.lastDate.difference(widget.firstDate).inDays + 1} days)',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _title,
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Title',
+                        hintText: 'e.g. Rebar installation',
+                      ),
+                      validator: ScheduleRules.validateTodoTitle,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    if (compact) ...[
+                      startField,
+                      const SizedBox(height: AppSpacing.md),
+                      endField,
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: startField),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(child: endField),
+                        ],
+                      ),
+                    if (_dateError != null) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        _dateError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: _submit,
+              child: Text(editing ? 'Save' : 'Add'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

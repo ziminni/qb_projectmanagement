@@ -6,9 +6,8 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../shared/widgets/app_progress_bar.dart';
 
-/// One headline figure with a tinted icon, optional progress bar, and
-/// optionally tappable. It fills the width it is given, so the dashboard lays
-/// tiles out in a grid.
+/// One headline figure in a 1px monochrome bordered card with tabular numerals
+/// and optional monochrome progress bar.
 class DashboardStatTile extends StatelessWidget {
   const DashboardStatTile({
     super.key,
@@ -24,16 +23,27 @@ class DashboardStatTile extends StatelessWidget {
   final String label;
   final String value;
   final String? detail;
+
+  /// Accepted for API compatibility; subtle monochrome icon without tinted box.
   final IconData? icon;
+
+  /// Accepted for API compatibility; monochrome theme is used instead.
   final Color? color;
   final double? progress;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final tint = color ?? AppColors.primary;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final textTheme = theme.textTheme;
+
     return Card(
+      color: cs.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadii.mdAll,
+        side: BorderSide(color: cs.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -43,30 +53,21 @@ class DashboardStatTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Text(
                       label,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: cs.onSurfaceVariant,
                       ),
                     ),
                   ),
                   if (icon != null) ...[
                     const SizedBox(width: AppSpacing.sm),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: tint.withValues(alpha: 0.1),
-                        borderRadius: AppRadii.mdAll,
-                      ),
-                      child: Icon(icon, size: 19, color: tint),
-                    ),
+                    Icon(icon, size: 16, color: cs.onSurfaceVariant),
                   ],
                 ],
               ),
@@ -78,15 +79,16 @@ class DashboardStatTile extends StatelessWidget {
                   value,
                   style: textTheme.headlineSmall
                       ?.merge(AppTextStyles.numeric)
-                      .copyWith(
-                        fontSize: 28,
-                        color: color ?? AppColors.textPrimary,
-                      ),
+                      .copyWith(fontSize: 26, color: cs.onSurface),
                 ),
               ),
               if (progress != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                AppProgressBar(value: progress!, height: 6, color: tint),
+                const SizedBox(height: AppSpacing.sm),
+                AppProgressBar(
+                  value: progress!,
+                  height: 6,
+                  color: AppColors.progressFill,
+                ),
               ],
               if (detail != null) ...[
                 const SizedBox(height: AppSpacing.xs),
@@ -95,17 +97,21 @@ class DashboardStatTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         detail!,
-                        style: textTheme.bodySmall,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (onTap != null)
-                      const Icon(
+                    if (onTap != null) ...[
+                      const SizedBox(width: AppSpacing.xs),
+                      Icon(
                         Icons.arrow_forward_rounded,
-                        size: 16,
-                        color: AppColors.textDisabled,
+                        size: 15,
+                        color: cs.onSurfaceVariant,
                       ),
+                    ],
                   ],
                 ),
               ],

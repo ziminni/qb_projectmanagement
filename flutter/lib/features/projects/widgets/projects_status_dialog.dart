@@ -35,19 +35,31 @@ class ProjectsStatusDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SimpleDialog(
-      title: Text('Move from ${current.label} to…'),
-      children: [
-        for (final s in options)
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(context).pop(s),
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(s.label),
-              subtitle: Text(_hint(s)),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 420.0);
+        return SimpleDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
           ),
-      ],
+          title: Text('Move from ${current.label} to…'),
+          children: [
+            for (final s in options)
+              SizedBox(
+                width: dialogWidth,
+                child: SimpleDialogOption(
+                  onPressed: () => Navigator.of(context).pop(s),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(s.label),
+                    subtitle: Text(_hint(s)),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

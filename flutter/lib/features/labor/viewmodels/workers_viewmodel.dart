@@ -42,14 +42,19 @@ class WorkersViewModel extends ChangeNotifier with ActionRunner {
     return names;
   }
 
-  int get distinctTradeCount =>
-      _items.map((w) => w.trade.trim()).where((t) => t.isNotEmpty).toSet().length;
+  int get distinctTradeCount => _items
+      .map((w) => w.trade.trim())
+      .where((t) => t.isNotEmpty)
+      .toSet()
+      .length;
 
   bool get ratesVisible =>
       _items.isNotEmpty && _items.any((w) => !w.dailyRateHidden);
 
   double get averageDailyRate {
-    final rated = _items.where((w) => w.isActive && !w.dailyRateHidden).toList();
+    final rated = _items
+        .where((w) => w.isActive && !w.dailyRateHidden)
+        .toList();
     if (rated.isEmpty) return 0;
     return rated.fold<double>(0, (s, w) => s + w.dailyRate) / rated.length;
   }
@@ -111,7 +116,8 @@ class WorkersViewModel extends ChangeNotifier with ActionRunner {
     _items = await _labor.getWorkers();
   });
 
-  Future<String?> toggleActive(Worker w) => save(w.copyWith(isActive: !w.isActive));
+  Future<String?> toggleActive(Worker w) =>
+      save(w.copyWith(isActive: !w.isActive));
 
   Future<String?> recordCashAdvance(int workerId, double amount) =>
       runAction(() async {

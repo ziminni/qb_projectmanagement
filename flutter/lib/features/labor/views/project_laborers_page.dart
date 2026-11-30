@@ -144,16 +144,6 @@ class ProjectLaborersPage extends StatelessWidget {
                         for (final (i, w) in workers.indexed) ...[
                           if (i > 0) const Divider(height: 1),
                           ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: AppColors.selected,
-                              child: Text(
-                                _initials(w.fullName),
-                                style: const TextStyle(
-                                  color: AppColors.brandGoldText,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
                             title: Text(w.fullName),
                             subtitle: Text(
                               [
@@ -168,8 +158,8 @@ class ProjectLaborersPage extends StatelessWidget {
                             ),
                             trailing: const AppStatusChip(
                               label: 'Active',
-                              foreground: AppColors.success,
-                              background: AppColors.successContainer,
+                              foreground: AppColors.textPrimary,
+                              background: AppColors.surfaceSunken,
                             ),
                           ),
                         ],
@@ -212,129 +202,127 @@ class _RequestRow extends StatelessWidget {
     final isPending = req.status == ProjectWorkerRequestStatus.pending;
     final isRejected = req.status == ProjectWorkerRequestStatus.rejected;
 
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          req.fullName,
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          [
+            if (req.phone.isNotEmpty) req.phone,
+            if (req.address.isNotEmpty) req.address,
+            if (req.requestedByName != null)
+              'Requested by ${req.requestedByName}',
+            if (req.createdAt != null) Formatters.date(req.createdAt!),
+          ].join(' · '),
+          style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        if (isRejected &&
+            req.rejectionReason != null &&
+            req.rejectionReason!.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: 3,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSunken,
+              borderRadius: AppRadii.smAll,
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Text(
+              'Reason: ${req.rejectionReason}',
+              style: textTheme.bodySmall?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final trailing = isPending && vm.canReview
+        ? Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              FilledButton.icon(
+                onPressed: vm.isBusy
+                    ? null
+                    : () async {
+                        final ok = await reportAction(
+                          context,
+                          vm.approve(req.id),
+                        );
+                        if (ok && context.mounted) {
+                          showSuccessAlert(
+                            context,
+                            '${req.fullName} approved and added to project laborers.',
+                          );
+                        }
+                      },
+                icon: const Icon(Icons.check, size: 16),
+                label: const Text('Approve'),
+              ),
+              OutlinedButton(
+                onPressed: vm.isBusy
+                    ? null
+                    : () async {
+                        final reason = await AppReasonDialog.show(
+                          context,
+                          title: 'Reject ${req.fullName}',
+                          confirmLabel: 'Reject',
+                        );
+                        if (reason != null && context.mounted) {
+                          await reportAction(
+                            context,
+                            vm.reject(req.id, reason),
+                            success: 'Laborer request rejected.',
+                          );
+                        }
+                      },
+                child: const Text('Reject'),
+              ),
+            ],
+          )
+        : AppStatusChip(
+            label: req.status.label,
+            foreground: isRejected
+                ? AppColors.textSecondary
+                : AppColors.textPrimary,
+            background: AppColors.surfaceSunken,
+          );
+
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.md,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 19,
-            backgroundColor: isRejected
-                ? AppColors.errorContainer
-                : AppColors.warningContainer,
-            child: Text(
-              _initials(req.fullName),
-              style: textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: isRejected ? AppColors.error : AppColors.warning,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 520) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  req.fullName,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    if (req.phone.isNotEmpty) req.phone,
-                    if (req.address.isNotEmpty) req.address,
-                    if (req.requestedByName != null)
-                      'Requested by ${req.requestedByName}',
-                    if (req.createdAt != null) Formatters.date(req.createdAt!),
-                  ].join(' · '),
-                  style: textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                if (isRejected &&
-                    req.rejectionReason != null &&
-                    req.rejectionReason!.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: 3,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: AppColors.errorContainer,
-                      borderRadius: AppRadii.smAll,
-                    ),
-                    child: Text(
-                      'Reason: ${req.rejectionReason}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.error,
-                      ),
-                    ),
-                  ),
-                ],
+                info,
+                const SizedBox(height: AppSpacing.sm),
+                Align(alignment: Alignment.centerLeft, child: trailing),
               ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          if (isPending && vm.canReview)
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                FilledButton.icon(
-                  onPressed: vm.isBusy
-                      ? null
-                      : () async {
-                          final ok = await reportAction(
-                            context,
-                            vm.approve(req.id),
-                          );
-                          if (ok && context.mounted) {
-                            showSuccessAlert(
-                              context,
-                              '${req.fullName} approved and added to project laborers.',
-                            );
-                          }
-                        },
-                  icon: const Icon(Icons.check, size: 16),
-                  label: const Text('Approve'),
-                ),
-                OutlinedButton(
-                  onPressed: vm.isBusy
-                      ? null
-                      : () async {
-                          final reason = await AppReasonDialog.show(
-                            context,
-                            title: 'Reject ${req.fullName}',
-                            confirmLabel: 'Reject',
-                          );
-                          if (reason != null && context.mounted) {
-                            await reportAction(
-                              context,
-                              vm.reject(req.id, reason),
-                              success: 'Laborer request rejected.',
-                            );
-                          }
-                        },
-                  child: const Text('Reject'),
-                ),
-              ],
-            )
-          else
-            AppStatusChip(
-              label: req.status.label,
-              foreground: isRejected ? AppColors.error : AppColors.warning,
-              background: isRejected
-                  ? AppColors.errorContainer
-                  : AppColors.warningContainer,
-            ),
-        ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: info),
+              const SizedBox(width: AppSpacing.md),
+              trailing,
+            ],
+          );
+        },
       ),
     );
   }
@@ -426,158 +414,167 @@ class _RequestLaborerDialogState extends State<_RequestLaborerDialog> {
     final scheme = Theme.of(context).colorScheme;
     final workers = _filteredWorkers;
 
-    return AlertDialog(
-      title: const Text('Request laborer'),
-      content: SizedBox(
-        width: 460,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SegmentedButton<_RequestMode>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: _RequestMode.existing,
-                  icon: Icon(Icons.search, size: 16),
-                  label: Text('Choose existing'),
-                ),
-                ButtonSegment(
-                  value: _RequestMode.newLaborer,
-                  icon: Icon(Icons.person_add_alt_1_outlined, size: 16),
-                  label: Text('New laborer'),
-                ),
-              ],
-              selected: {_mode},
-              onSelectionChanged: (s) => setState(() => _mode = s.first),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            if (_mode == _RequestMode.existing) ...[
-              TextField(
-                controller: _search,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search, size: 20),
-                  hintText: 'Search workers by name or trade',
-                  isDense: true,
-                ),
-                onChanged: (v) => setState(() => _query = v),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Container(
-                constraints: const BoxConstraints(maxHeight: 260),
-                decoration: BoxDecoration(
-                  borderRadius: AppRadii.mdAll,
-                  border: Border.all(color: scheme.outlineVariant),
-                ),
-                child: workers.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Text(
-                          widget.availableWorkers.isEmpty
-                              ? 'All active workers are already on this project or pending approval. Switch to "New laborer" to add someone new.'
-                              : 'No workers match "$_query".',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      )
-                    : ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: workers.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (context, i) {
-                          final w = workers[i];
-                          final checked = _selectedIds.contains(w.id);
-                          return CheckboxListTile(
-                            dense: true,
-                            value: checked,
-                            onChanged: (v) => setState(() {
-                              if (v == true) {
-                                _selectedIds.add(w.id);
-                              } else {
-                                _selectedIds.remove(w.id);
-                              }
-                            }),
-                            title: Text(w.fullName),
-                            subtitle: Text(
-                              [
-                                w.trade,
-                                if (w.phone != null &&
-                                    w.phone!.trim().isNotEmpty)
-                                  w.phone!,
-                                if (w.address != null &&
-                                    w.address!.trim().isNotEmpty)
-                                  w.address!,
-                              ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        },
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 460.0);
+        final listHeight = (constraints.maxHeight - 320).clamp(160.0, 260.0);
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: const Text('Request laborer'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SegmentedButton<_RequestMode>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: _RequestMode.existing,
+                        icon: Icon(Icons.search, size: 16),
+                        label: Text('Choose existing'),
                       ),
-              ),
-            ] else
-              Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextFormField(
-                      controller: _name,
+                      ButtonSegment(
+                        value: _RequestMode.newLaborer,
+                        icon: Icon(Icons.person_add_alt_1_outlined, size: 16),
+                        label: Text('New laborer'),
+                      ),
+                    ],
+                    selected: {_mode},
+                    onSelectionChanged: (s) => setState(() => _mode = s.first),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  if (_mode == _RequestMode.existing) ...[
+                    TextField(
+                      controller: _search,
                       autofocus: true,
-                      decoration: const InputDecoration(labelText: 'Full name'),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter the laborer\'s full name.'
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      controller: _address,
-                      decoration: const InputDecoration(labelText: 'Address'),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter the laborer\'s address.'
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextFormField(
-                      controller: _phone,
                       decoration: const InputDecoration(
-                        labelText: 'Phone number',
+                        prefixIcon: Icon(Icons.search, size: 20),
+                        hintText: 'Search workers by name or trade',
+                        isDense: true,
                       ),
-                      keyboardType: TextInputType.phone,
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Enter the laborer\'s phone number.'
-                          : null,
+                      onChanged: (v) => setState(() => _query = v),
                     ),
-                  ],
-                ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      constraints: BoxConstraints(maxHeight: listHeight),
+                      decoration: BoxDecoration(
+                        borderRadius: AppRadii.mdAll,
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: workers.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.all(AppSpacing.lg),
+                              child: Text(
+                                widget.availableWorkers.isEmpty
+                                    ? 'All active workers are already on this project or pending approval. Switch to "New laborer" to add someone new.'
+                                    : 'No workers match "$_query".',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            )
+                          : ListView.separated(
+                              shrinkWrap: true,
+                              itemCount: workers.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, i) {
+                                final w = workers[i];
+                                final checked = _selectedIds.contains(w.id);
+                                return CheckboxListTile(
+                                  dense: true,
+                                  value: checked,
+                                  onChanged: (v) => setState(() {
+                                    if (v == true) {
+                                      _selectedIds.add(w.id);
+                                    } else {
+                                      _selectedIds.remove(w.id);
+                                    }
+                                  }),
+                                  title: Text(w.fullName),
+                                  subtitle: Text(
+                                    [
+                                      w.trade,
+                                      if (w.phone != null &&
+                                          w.phone!.trim().isNotEmpty)
+                                        w.phone!,
+                                      if (w.address != null &&
+                                          w.address!.trim().isNotEmpty)
+                                        w.address!,
+                                    ].join(' · '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ] else
+                    Form(
+                      key: _formKey,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextFormField(
+                            controller: _name,
+                            autofocus: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Full name',
+                            ),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Enter the laborer\'s full name.'
+                                : null,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          TextFormField(
+                            controller: _address,
+                            decoration: const InputDecoration(
+                              labelText: 'Address',
+                            ),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Enter the laborer\'s address.'
+                                : null,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          TextFormField(
+                            controller: _phone,
+                            decoration: const InputDecoration(
+                              labelText: 'Phone number',
+                            ),
+                            keyboardType: TextInputType.phone,
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Enter the laborer\'s phone number.'
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed:
-              _mode == _RequestMode.existing && _selectedIds.isEmpty
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: _mode == _RequestMode.existing && _selectedIds.isEmpty
                   ? null
                   : _submit,
-          child: Text(
-            _mode == _RequestMode.existing && _selectedIds.length > 1
-                ? 'Send ${_selectedIds.length} requests'
-                : 'Send request',
-          ),
-        ),
-      ],
+              child: Text(
+                _mode == _RequestMode.existing && _selectedIds.length > 1
+                    ? 'Send ${_selectedIds.length} requests'
+                    : 'Send request',
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
-
-String _initials(String name) => name
-    .split(' ')
-    .where((p) => p.isNotEmpty)
-    .take(2)
-    .map((p) => p[0].toUpperCase())
-    .join();

@@ -62,8 +62,7 @@ class AppBudgetBar extends StatelessWidget {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.xxs,
                 children: [
-                  if (label != null)
-                    Text(label!, style: textTheme.labelMedium),
+                  if (label != null) Text(label!, style: textTheme.labelMedium),
                   Text(
                     'No budget set',
                     style: textTheme.bodySmall?.copyWith(

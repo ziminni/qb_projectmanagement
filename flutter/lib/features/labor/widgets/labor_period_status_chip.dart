@@ -12,11 +12,14 @@ class LaborPeriodStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = switch (status) {
-      PayrollStatus.open => (AppColors.info, AppColors.infoContainer),
-      PayrollStatus.verified => (AppColors.warning, AppColors.warningContainer),
+      PayrollStatus.open => (AppColors.textSecondary, AppColors.surfaceSunken),
+      PayrollStatus.verified => (
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
+      ),
       PayrollStatus.processed => (
-        AppColors.success,
-        AppColors.successContainer,
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
       ),
     };
     return AppStatusChip(label: status.label, foreground: fg, background: bg);

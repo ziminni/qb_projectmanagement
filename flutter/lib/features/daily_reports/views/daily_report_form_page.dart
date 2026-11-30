@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../shared/widgets/app_action_bar.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_radii.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/app_messages.dart';
@@ -86,15 +87,27 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
                     padding: pagePadding(context),
                     children: [
                       if (vm.remarks != null) ...[
-                        Card(
-                          color: AppColors.warningContainer,
-                          child: ListTile(
-                            leading: const Icon(
-                              Icons.undo,
-                              color: AppColors.warning,
+                        Container(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceSunken,
+                            borderRadius: AppRadii.mdAll,
+                            border: Border.all(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outlineVariant,
                             ),
-                            title: const Text('Returned by the owner'),
-                            subtitle: Text(vm.remarks!),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Returned by the owner',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(vm.remarks!),
+                            ],
                           ),
                         ),
                         gap,
@@ -114,7 +127,10 @@ class _DailyReportFormPageState extends State<DailyReportFormPage> {
                                 for (final p in vm.projectOptions)
                                   DropdownMenuItem(
                                     value: p.id,
-                                    child: Text('${p.code} · ${p.name}'),
+                                    child: Text(
+                                      '${p.code} · ${p.name}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                               ],
                               validator: (v) =>

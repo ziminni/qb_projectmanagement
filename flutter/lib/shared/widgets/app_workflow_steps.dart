@@ -49,10 +49,7 @@ abstract final class AppWorkflowSteps {
       const AppStep('Client approval', who: 'Client'),
     ];
     return switch (vo.status) {
-      VariationOrderStatus.proposed => AppStatusSteps(
-        steps: steps,
-        current: 0,
-      ),
+      VariationOrderStatus.proposed => AppStatusSteps(steps: steps, current: 0),
       VariationOrderStatus.pendingClient => AppStatusSteps(
         steps: steps,
         current: 2,

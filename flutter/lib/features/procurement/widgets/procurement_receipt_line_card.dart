@@ -35,48 +35,60 @@ class ProcurementReceiptLineCard extends StatelessWidget {
               style: textTheme.bodySmall,
             ),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    initialValue: q(line.received),
-                    decoration: const InputDecoration(labelText: 'Received'),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    validator: (v) => ProcurementRules.validateReceipt(
-                      ordered: line.item.quantity,
-                      alreadyReceived: line.alreadyReceived,
-                      received: InputParsers.amount(v) ?? 0,
-                      damaged: line.damaged,
-                    ),
-                    onChanged: (v) {
-                      line.received = InputParsers.amount(v) ?? 0;
-                      onChanged();
-                    },
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final receivedField = TextFormField(
+                  initialValue: q(line.received),
+                  decoration: const InputDecoration(labelText: 'Received'),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: TextFormField(
-                    initialValue: q(line.damaged),
-                    decoration: const InputDecoration(labelText: 'Damaged'),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    validator: (v) {
-                      final d = InputParsers.amount(v) ?? 0;
-                      return d > line.received
-                          ? 'Damaged cannot exceed received.'
-                          : null;
-                    },
-                    onChanged: (v) {
-                      line.damaged = InputParsers.amount(v) ?? 0;
-                      onChanged();
-                    },
+                  validator: (v) => ProcurementRules.validateReceipt(
+                    ordered: line.item.quantity,
+                    alreadyReceived: line.alreadyReceived,
+                    received: InputParsers.amount(v) ?? 0,
+                    damaged: line.damaged,
                   ),
-                ),
-              ],
+                  onChanged: (v) {
+                    line.received = InputParsers.amount(v) ?? 0;
+                    onChanged();
+                  },
+                );
+                final damagedField = TextFormField(
+                  initialValue: q(line.damaged),
+                  decoration: const InputDecoration(labelText: 'Damaged'),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (v) {
+                    final d = InputParsers.amount(v) ?? 0;
+                    return d > line.received
+                        ? 'Damaged cannot exceed received.'
+                        : null;
+                  },
+                  onChanged: (v) {
+                    line.damaged = InputParsers.amount(v) ?? 0;
+                    onChanged();
+                  },
+                );
+                if (constraints.maxWidth < 300) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      receivedField,
+                      const SizedBox(height: AppSpacing.sm),
+                      damagedField,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: receivedField),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: damagedField),
+                  ],
+                );
+              },
             ),
           ],
         ),

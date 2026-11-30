@@ -87,110 +87,126 @@ class _LaborWorkerDialogState extends State<LaborWorkerDialog> {
       ...widget.trades.map((t) => t.name),
       ?widget.initial?.trade,
     }.toList();
-    return AlertDialog(
-      title: Text(_isAdding ? 'Add worker' : 'Edit worker'),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: _name,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Full name'),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Enter the worker\'s name.'
-                      : null,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _address,
-                  decoration: const InputDecoration(labelText: 'Address'),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Enter the worker\'s address.'
-                      : null,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _phone,
-                  decoration: const InputDecoration(labelText: 'Phone number'),
-                  keyboardType: TextInputType.phone,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Enter the worker\'s phone number.'
-                      : null,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                if (_isAdding)
-                  TextFormField(
-                    controller: _rate,
-                    decoration: const InputDecoration(
-                      labelText: 'Daily rate',
-                      prefixText: '₱ ',
-                      helperText: 'Used as the basis for payroll computation',
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 420.0);
+        final compact = dialogWidth < 340;
+        final tradeField = DropdownButtonFormField<String>(
+          initialValue: _trade,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Trade'),
+          items: [
+            for (final t in trades)
+              DropdownMenuItem(
+                value: t,
+                child: Text(t, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          validator: (v) => v == null ? 'Choose a trade.' : null,
+          onChanged: (v) => setState(() => _trade = v),
+        );
+        final editRateField = TextFormField(
+          controller: _rate,
+          decoration: const InputDecoration(
+            labelText: 'Daily rate',
+            prefixText: '₱ ',
+          ),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: (v) =>
+              LaborRules.validateDailyRate(InputParsers.amount(v)),
+        );
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: Text(_isAdding ? 'Add worker' : 'Edit worker'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: _name,
+                      autofocus: true,
+                      decoration: const InputDecoration(labelText: 'Full name'),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter the worker\'s name.'
+                          : null,
                     ),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _address,
+                      decoration: const InputDecoration(labelText: 'Address'),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter the worker\'s address.'
+                          : null,
                     ),
-                    validator: (v) =>
-                        LaborRules.validateDailyRate(InputParsers.amount(v)),
-                  ),
-                if (!_isAdding) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _trade,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'Trade'),
-                          items: [
-                            for (final t in trades)
-                              DropdownMenuItem(value: t, child: Text(t)),
-                          ],
-                          validator: (v) =>
-                              v == null ? 'Choose a trade.' : null,
-                          onChanged: (v) => setState(() => _trade = v),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Phone number',
+                      ),
+                      keyboardType: TextInputType.phone,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter the worker\'s phone number.'
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    if (_isAdding)
+                      TextFormField(
+                        controller: _rate,
+                        decoration: const InputDecoration(
+                          labelText: 'Daily rate',
+                          prefixText: '₱ ',
+                          helperText:
+                              'Used as the basis for payroll computation',
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        validator: (v) => LaborRules.validateDailyRate(
+                          InputParsers.amount(v),
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _rate,
-                          decoration: const InputDecoration(
-                            labelText: 'Daily rate',
-                            prefixText: '₱ ',
-                          ),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          validator: (v) => LaborRules.validateDailyRate(
-                            InputParsers.amount(v),
-                          ),
+                    if (!_isAdding) ...[
+                      if (compact) ...[
+                        tradeField,
+                        const SizedBox(height: AppSpacing.md),
+                        editRateField,
+                      ] else
+                        Row(
+                          children: [
+                            Expanded(child: tradeField),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(child: editRateField),
+                          ],
                         ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Active'),
+                        value: _active,
+                        onChanged: (v) => setState(() => _active = v),
                       ),
                     ],
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Active'),
-                    value: _active,
-                    onChanged: (v) => setState(() => _active = v),
-                  ),
-                ],
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Save')),
-      ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(onPressed: _submit, child: const Text('Save')),
+          ],
+        );
+      },
     );
   }
 }

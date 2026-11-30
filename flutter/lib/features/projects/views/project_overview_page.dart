@@ -52,7 +52,6 @@ class ProjectOverviewPage extends StatelessWidget {
         if (vm.error != null) return AppEmptyState(message: vm.error!);
         final p = vm.project!;
         final progress = vm.progress!;
-        final wide = MediaQuery.sizeOf(context).width >= 1000;
 
         final status = AppSectionCard(
           title: 'Status',
@@ -191,42 +190,47 @@ class ProjectOverviewPage extends StatelessWidget {
         );
 
         const gap = SizedBox(height: AppSpacing.lg, width: AppSpacing.lg);
-        return ListView(
-          padding: pagePadding(context),
-          children: wide
-              ? [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 3, child: progressCard),
-                      gap,
-                      Expanded(
-                        flex: 2,
-                        child: Column(children: [status, gap, contract]),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 880;
+            return ListView(
+              padding: pagePadding(context),
+              children: wide
+                  ? [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 3, child: progressCard),
+                          gap,
+                          Expanded(
+                            flex: 2,
+                            child: Column(children: [status, gap, contract]),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  gap,
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 3, child: team),
                       gap,
-                      Expanded(flex: 2, child: siteMap),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 3, child: team),
+                          gap,
+                          Expanded(flex: 2, child: siteMap),
+                        ],
+                      ),
+                    ]
+                  : [
+                      progressCard,
+                      gap,
+                      status,
+                      gap,
+                      contract,
+                      gap,
+                      siteMap,
+                      gap,
+                      team,
                     ],
-                  ),
-                ]
-              : [
-                  progressCard,
-                  gap,
-                  status,
-                  gap,
-                  contract,
-                  gap,
-                  siteMap,
-                  gap,
-                  team,
-                ],
+            );
+          },
         );
       },
     );

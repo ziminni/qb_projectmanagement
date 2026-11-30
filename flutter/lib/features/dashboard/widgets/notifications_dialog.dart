@@ -39,8 +39,9 @@ class _NotificationsDialogState extends State<_NotificationsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final phone = MediaQuery.sizeOf(context).width < 600;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final textTheme = theme.textTheme;
     return ChangeNotifierProvider(
       create: (_) => NotificationsViewModel(
         session: getIt(),
@@ -57,130 +58,180 @@ class _NotificationsDialogState extends State<_NotificationsDialog> {
             _NotificationFilter.read => read,
           };
 
-          return Dialog(
-            backgroundColor: AppColors.background,
-            surfaceTintColor: Colors.transparent,
-            insetPadding: EdgeInsets.symmetric(
-              horizontal: phone ? AppSpacing.lg : AppSpacing.xxl,
-              vertical: AppSpacing.xl,
-            ),
-            shape: const RoundedRectangleBorder(borderRadius: AppRadii.xlAll),
-            clipBehavior: Clip.antiAlias,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640, maxHeight: 620),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    color: AppColors.surface,
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.xl,
-                      AppSpacing.lg,
-                      AppSpacing.sm,
-                      AppSpacing.md,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Notifications',
-                                style: textTheme.titleLarge,
-                              ),
-                            ),
-                            if (vm.hasUnread)
-                              TextButton.icon(
-                                onPressed: vm.markAllRead,
-                                icon: const Icon(Icons.done_all, size: 18),
-                                label: const Text('Mark all as read'),
-                              ),
-                            IconButton(
-                              tooltip: 'Close',
-                              icon: const Icon(Icons.close),
-                              onPressed: () => Navigator.of(context).pop(),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          children: [
-                            ChoiceChip(
-                              label: Text('All (${vm.items.length})'),
-                              selected: _filter == _NotificationFilter.all,
-                              onSelected: (_) => setState(
-                                () => _filter = _NotificationFilter.all,
-                              ),
-                            ),
-                            ChoiceChip(
-                              label: Text('Unread (${unread.length})'),
-                              selected: _filter == _NotificationFilter.unread,
-                              onSelected: (_) => setState(
-                                () => _filter = _NotificationFilter.unread,
-                              ),
-                            ),
-                            ChoiceChip(
-                              label: Text('Read (${read.length})'),
-                              selected: _filter == _NotificationFilter.read,
-                              onSelected: (_) => setState(
-                                () => _filter = _NotificationFilter.read,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final phone = constraints.maxWidth < 600;
+              return Dialog(
+                backgroundColor: cs.surface,
+                surfaceTintColor: Colors.transparent,
+                insetPadding: EdgeInsets.symmetric(
+                  horizontal: phone ? AppSpacing.md : AppSpacing.xxl,
+                  vertical: phone ? AppSpacing.lg : AppSpacing.xl,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadii.mdAll,
+                  side: BorderSide(color: cs.outlineVariant),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 640,
+                    maxHeight: 620,
                   ),
-                  const Divider(height: 1),
-                  Flexible(
-                    child: vm.isLoading
-                        ? const Padding(
-                            padding: EdgeInsets.all(AppSpacing.xxl),
-                            child: Center(child: CircularProgressIndicator()),
-                          )
-                        : visible.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.all(AppSpacing.xl),
-                            child: AppEmptyState(
-                              message: switch (_filter) {
-                                _NotificationFilter.all =>
-                                  'No notifications yet.',
-                                _NotificationFilter.unread =>
-                                  'No unread notifications.',
-                                _NotificationFilter.read =>
-                                  'No read notifications.',
-                              },
-                              icon: Icons.notifications_none,
+                  child: LayoutBuilder(
+                    builder: (context, inner) {
+                      final narrowHeader = inner.maxWidth < 420;
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.md,
+                              AppSpacing.sm,
+                              AppSpacing.md,
                             ),
-                          )
-                        : ListView.separated(
-                            shrinkWrap: true,
-                            itemCount: visible.length,
-                            separatorBuilder: (_, _) =>
-                                const Divider(height: 1),
-                            itemBuilder: (context, index) {
-                              final n = visible[index];
-                              return DashboardNotificationTile(
-                                notification: n,
-                                onTap: () async {
-                                  final router = GoRouter.of(context);
-                                  final nav = Navigator.of(context);
-                                  await vm.markRead(n);
-                                  nav.pop();
-                                  if (n.link != null) {
-                                    router.go(n.link!);
-                                  }
-                                },
-                              );
-                            },
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceSunken,
+                              border: Border(
+                                bottom: BorderSide(color: cs.outlineVariant),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Notifications',
+                                        style: textTheme.titleLarge,
+                                      ),
+                                    ),
+                                    if (!narrowHeader && vm.hasUnread)
+                                      TextButton.icon(
+                                        onPressed: vm.markAllRead,
+                                        icon: const Icon(
+                                          Icons.done_all,
+                                          size: 16,
+                                        ),
+                                        label: const Text('Mark all as read'),
+                                      ),
+                                    IconButton(
+                                      tooltip: 'Close',
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 20,
+                                      ),
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(),
+                                    ),
+                                  ],
+                                ),
+                                if (narrowHeader && vm.hasUnread) ...[
+                                  const SizedBox(height: AppSpacing.xxs),
+                                  TextButton.icon(
+                                    onPressed: vm.markAllRead,
+                                    icon: const Icon(Icons.done_all, size: 16),
+                                    label: const Text('Mark all as read'),
+                                  ),
+                                ],
+                                const SizedBox(height: AppSpacing.xs),
+                                Wrap(
+                                  spacing: AppSpacing.sm,
+                                  runSpacing: AppSpacing.xs,
+                                  children: [
+                                    ChoiceChip(
+                                      label: Text('All (${vm.items.length})'),
+                                      selected:
+                                          _filter == _NotificationFilter.all,
+                                      visualDensity: VisualDensity.compact,
+                                      onSelected: (_) => setState(
+                                        () => _filter = _NotificationFilter.all,
+                                      ),
+                                    ),
+                                    ChoiceChip(
+                                      label: Text('Unread (${unread.length})'),
+                                      selected:
+                                          _filter == _NotificationFilter.unread,
+                                      visualDensity: VisualDensity.compact,
+                                      onSelected: (_) => setState(
+                                        () => _filter =
+                                            _NotificationFilter.unread,
+                                      ),
+                                    ),
+                                    ChoiceChip(
+                                      label: Text('Read (${read.length})'),
+                                      selected:
+                                          _filter == _NotificationFilter.read,
+                                      visualDensity: VisualDensity.compact,
+                                      onSelected: (_) => setState(
+                                        () =>
+                                            _filter = _NotificationFilter.read,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
+                          Flexible(
+                            child: vm.isLoading
+                                ? const Padding(
+                                    padding: EdgeInsets.all(AppSpacing.xxl),
+                                    child: Center(
+                                      child: CircularProgressIndicator(),
+                                    ),
+                                  )
+                                : visible.isEmpty
+                                ? Padding(
+                                    padding: const EdgeInsets.all(
+                                      AppSpacing.xl,
+                                    ),
+                                    child: AppEmptyState(
+                                      message: switch (_filter) {
+                                        _NotificationFilter.all =>
+                                          'No notifications yet.',
+                                        _NotificationFilter.unread =>
+                                          'No unread notifications.',
+                                        _NotificationFilter.read =>
+                                          'No read notifications.',
+                                      },
+                                      icon: Icons.notifications_none,
+                                    ),
+                                  )
+                                : ListView.separated(
+                                    shrinkWrap: true,
+                                    itemCount: visible.length,
+                                    separatorBuilder: (_, _) => Divider(
+                                      height: 1,
+                                      color: cs.outlineVariant,
+                                    ),
+                                    itemBuilder: (context, index) {
+                                      final n = visible[index];
+                                      return DashboardNotificationTile(
+                                        notification: n,
+                                        onTap: () async {
+                                          final router = GoRouter.of(context);
+                                          final nav = Navigator.of(context);
+                                          await vm.markRead(n);
+                                          nav.pop();
+                                          if (n.link != null) {
+                                            router.go(n.link!);
+                                          }
+                                        },
+                                      );
+                                    },
+                                  ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           );
         },
       ),

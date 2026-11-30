@@ -64,11 +64,10 @@ class ScheduleProgressSummary extends StatelessWidget {
                   label: behind
                       ? '${Formatters.percent(variance)} behind plan'
                       : 'On schedule',
-                  icon: behind ? Icons.warning_amber_rounded : Icons.check,
-                  foreground: behind ? AppColors.warning : AppColors.success,
-                  background: behind
-                      ? AppColors.warningContainer
-                      : AppColors.successContainer,
+                  foreground: behind
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                  background: AppColors.surfaceSunken,
                 ),
               ],
             ),

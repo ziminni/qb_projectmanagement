@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import 'local_settings_store.dart';
 
 enum AppAppearanceMode {
-  warm(
-    'warm',
-    'Warm Cream',
-    'Signature Queen Builders parchment workspace',
-  ),
+  warm('warm', 'Warm Cream', 'Signature Queen Builders parchment workspace'),
   light(
     'light',
     'Crisp Daylight',
@@ -34,10 +30,10 @@ enum AppAccentPalette {
   gold(
     'gold',
     'Queen Brass',
-    Color(0xFFAC934F),
-    Color(0xFFE1C684),
-    Color(0xFF050505),
-    Color(0xFF6E5A22),
+    Color(0xFF18181B),
+    Color(0xFFE4E4E7),
+    Colors.white,
+    Color(0xFF18181B),
   ),
   amber(
     'amber',

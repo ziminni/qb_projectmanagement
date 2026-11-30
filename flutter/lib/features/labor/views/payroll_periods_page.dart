@@ -35,101 +35,119 @@ class PayrollPeriodsPage extends StatelessWidget {
       builder: (context, _) {
         final vm = context.watch<PayrollPeriodsViewModel>();
         final showFinance = canSeeFinance();
-        return ListView(
-          padding: pagePadding(context),
-          children: [
-            AppPageHeader(
-              title: 'Payroll',
-              subtitle:
-                  'Pay periods, attendance verification, and payroll processing.',
-              actions: [
-                if (vm.projectsById.length > 1) _ProjectPicker(vm: vm),
-                if (vm.canCreate)
-                  FilledButton.icon(
-                    onPressed: () async {
-                      final input = await LaborPeriodDialog.show(
-                        context,
-                        projects: vm.projectsById.values.toList(),
-                      );
-                      if (input != null && context.mounted) {
-                        final ok = await reportAction(
-                          context,
-                          vm.create(input.projectId, input.start, input.end),
-                        );
-                        if (ok && context.mounted) {
-                          showSuccessAlert(context, 'Payroll period created.');
-                        }
-                      }
-                    },
-                    icon: const Icon(Icons.add),
-                    label: const Text('New payroll period'),
-                  ),
-              ],
-            ),
-            if (vm.isLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (vm.error != null)
-              AppEmptyState(
-                message: vm.error!,
-                icon: Icons.error_outline,
-                action: FilledButton.icon(
-                  onPressed: vm.load,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final pickerMaxWidth = (constraints.maxWidth - 32).clamp(
+              180.0,
+              280.0,
+            );
+            return ListView(
+              padding: pagePadding(context),
+              children: [
+                AppPageHeader(
+                  title: 'Payroll',
+                  subtitle:
+                      'Pay periods, attendance verification, and payroll processing.',
+                  actions: [
+                    if (vm.projectsById.length > 1)
+                      _ProjectPicker(vm: vm, maxWidth: pickerMaxWidth),
+                    if (vm.canCreate)
+                      FilledButton.icon(
+                        onPressed: () async {
+                          final input = await LaborPeriodDialog.show(
+                            context,
+                            projects: vm.projectsById.values.toList(),
+                          );
+                          if (input != null && context.mounted) {
+                            final ok = await reportAction(
+                              context,
+                              vm.create(
+                                input.projectId,
+                                input.start,
+                                input.end,
+                              ),
+                            );
+                            if (ok && context.mounted) {
+                              showSuccessAlert(
+                                context,
+                                'Payroll period created.',
+                              );
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.add),
+                        label: const Text('New payroll period'),
+                      ),
+                  ],
                 ),
-              )
-            else ...[
-              _PayrollKpiGrid(vm: vm, showFinance: showFinance),
-              const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  ChoiceChip(
-                    label: Text('All (${vm.totalPeriods})'),
-                    selected: vm.statusFilter == null,
-                    onSelected: (_) => vm.setStatusFilter(null),
-                  ),
-                  for (final s in PayrollStatus.values)
-                    ChoiceChip(
-                      label: Text('${s.label} (${vm.countByStatus(s)})'),
-                      selected: vm.statusFilter == s,
-                      onSelected: (_) => vm.setStatusFilter(s),
+                if (vm.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (vm.error != null)
+                  AppEmptyState(
+                    message: vm.error!,
+                    icon: Icons.error_outline,
+                    action: FilledButton.icon(
+                      onPressed: vm.load,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
                     ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (vm.items.isEmpty)
-                const AppEmptyState(
-                  icon: Icons.payments_outlined,
-                  message: 'No payroll periods match.',
-                )
-              else
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
+                  )
+                else ...[
+                  _PayrollKpiGrid(vm: vm, showFinance: showFinance),
+                  const SizedBox(height: AppSpacing.lg),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     children: [
-                      for (final (i, p) in vm.items.indexed) ...[
-                        if (i > 0) const Divider(height: 1),
-                        _PayrollPeriodTile(
-                          period: p,
-                          projectCode:
-                              vm.projectsById[p.projectId]?.code ?? 'Project',
-                          projectName:
-                              vm.projectsById[p.projectId]?.name ?? '',
-                          summary: vm.summaryFor(p.id),
-                          showFinance: showFinance,
-                          onTap: () => context.go(AppRoutes.payrollPeriod(p.id)),
+                      ChoiceChip(
+                        label: Text('All (${vm.totalPeriods})'),
+                        selected: vm.statusFilter == null,
+                        onSelected: (_) => vm.setStatusFilter(null),
+                      ),
+                      for (final s in PayrollStatus.values)
+                        ChoiceChip(
+                          label: Text('${s.label} (${vm.countByStatus(s)})'),
+                          selected: vm.statusFilter == s,
+                          onSelected: (_) => vm.setStatusFilter(s),
                         ),
-                      ],
                     ],
                   ),
-                ),
-            ],
-          ],
+                  const SizedBox(height: AppSpacing.md),
+                  if (vm.items.isEmpty)
+                    const AppEmptyState(
+                      icon: Icons.payments_outlined,
+                      message: 'No payroll periods match.',
+                    )
+                  else
+                    Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (final (i, p) in vm.items.indexed) ...[
+                            if (i > 0) const Divider(height: 1),
+                            _PayrollPeriodTile(
+                              period: p,
+                              projectCode:
+                                  vm.projectsById[p.projectId]?.code ??
+                                  'Project',
+                              projectName:
+                                  vm.projectsById[p.projectId]?.name ?? '',
+                              summary: vm.summaryFor(p.id),
+                              showFinance: showFinance,
+                              onTap: () =>
+                                  context.go(AppRoutes.payrollPeriod(p.id)),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            );
+          },
         );
       },
     );
@@ -137,39 +155,47 @@ class PayrollPeriodsPage extends StatelessWidget {
 }
 
 class _ProjectPicker extends StatelessWidget {
-  const _ProjectPicker({required this.vm});
+  const _ProjectPicker({required this.vm, required this.maxWidth});
 
   final PayrollPeriodsViewModel vm;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final projects = vm.projectsById.values.toList()
       ..sort((a, b) => a.code.compareTo(b.code));
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: AppRadii.mdAll,
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int?>(
-          value: vm.projectFilter,
-          isDense: true,
-          icon: const Icon(Icons.expand_more, size: 18),
-          items: [
-            const DropdownMenuItem<int?>(
-              value: null,
-              child: Text('All projects'),
-            ),
-            for (final p in projects)
-              DropdownMenuItem<int?>(
-                value: p.id,
-                child: Text('${p.code} · ${p.name}'),
+    return SizedBox(
+      width: maxWidth,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: AppRadii.mdAll,
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<int?>(
+            value: vm.projectFilter,
+            isDense: true,
+            isExpanded: true,
+            icon: const Icon(Icons.expand_more, size: 18),
+            items: [
+              const DropdownMenuItem<int?>(
+                value: null,
+                child: Text('All projects', overflow: TextOverflow.ellipsis),
               ),
-          ],
-          onChanged: vm.setProjectFilter,
+              for (final p in projects)
+                DropdownMenuItem<int?>(
+                  value: p.id,
+                  child: Text(
+                    '${p.code} · ${p.name}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: vm.setProjectFilter,
+          ),
         ),
       ),
     );
@@ -201,7 +227,6 @@ class _PayrollKpiGrid extends StatelessWidget {
         value: '$openCount',
         detail: 'Attendance recording in progress',
         icon: Icons.edit_calendar_outlined,
-        color: AppColors.brandGoldText,
         onTap: () => vm.setStatusFilter(PayrollStatus.open),
       ),
       DashboardStatTile(
@@ -211,7 +236,6 @@ class _PayrollKpiGrid extends StatelessWidget {
             ? 'Verified by project manager'
             : 'All verified periods processed',
         icon: Icons.fact_check_outlined,
-        color: verifiedCount > 0 ? AppColors.warning : AppColors.success,
         onTap: () => vm.setStatusFilter(PayrollStatus.verified),
       ),
       if (showFinance)
@@ -222,7 +246,6 @@ class _PayrollKpiGrid extends StatelessWidget {
               ? 'Pending: ${Formatters.peso(vm.pendingTotalNet)}'
               : 'No pending payroll balance',
           icon: Icons.payments_outlined,
-          color: AppColors.success,
           onTap: () => vm.setStatusFilter(PayrollStatus.processed),
         ),
     ];
@@ -305,70 +328,91 @@ class _PayrollPeriodTile extends StatelessWidget {
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
-                borderRadius: AppRadii.mdAll,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final dateText = Text(
+              Formatters.dateRange(period.periodStart, period.periodEnd),
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
-              child: const Icon(
-                Icons.date_range_outlined,
-                size: 19,
-                color: AppColors.brandGoldText,
+              overflow: TextOverflow.ellipsis,
+            );
+            final metaText = Text(
+              [
+                projectCode,
+                if (projectName.isNotEmpty) projectName,
+                '${summary.workers} worker${summary.workers == 1 ? '' : 's'}',
+              ].join(' · '),
+              style: textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              overflow: TextOverflow.ellipsis,
+            );
+            if (constraints.maxWidth < 520) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    Formatters.dateRange(period.periodStart, period.periodEnd),
-                    style: textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(child: dateText),
+                      const SizedBox(width: AppSpacing.sm),
+                      LaborPeriodStatusChip(status: period.status),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      projectCode,
-                      if (projectName.isNotEmpty) projectName,
-                      '${summary.workers} worker${summary.workers == 1 ? '' : 's'}',
-                    ].join(' · '),
-                    style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(child: metaText),
+                      if (showFinance && summary.workers > 0) ...[
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          Formatters.peso(summary.net),
+                          style: textTheme.labelMedium
+                              ?.merge(AppTextStyles.numeric)
+                              .copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
-              ),
-            ),
-            if (showFinance && summary.workers > 0) ...[
-              const SizedBox(width: AppSpacing.md),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    Formatters.peso(summary.net),
-                    style: textTheme.titleSmall
-                        ?.merge(AppTextStyles.numeric)
-                        .copyWith(fontWeight: FontWeight.w700),
+              );
+            }
+            return Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [dateText, const SizedBox(height: 2), metaText],
                   ),
-                  Text(
-                    'Net pay',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                ),
+                if (showFinance && summary.workers > 0) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        Formatters.peso(summary.net),
+                        style: textTheme.titleSmall
+                            ?.merge(AppTextStyles.numeric)
+                            .copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        'Net pay',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-            ],
-            const SizedBox(width: AppSpacing.md),
-            LaborPeriodStatusChip(status: period.status),
-          ],
+                const SizedBox(width: AppSpacing.md),
+                LaborPeriodStatusChip(status: period.status),
+              ],
+            );
+          },
         ),
       ),
     );

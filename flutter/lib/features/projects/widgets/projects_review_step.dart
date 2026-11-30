@@ -145,31 +145,23 @@ class ProjectsReviewStep extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: const BoxDecoration(
-              color: AppColors.primaryContainer,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSunken,
               borderRadius: AppRadii.lgAll,
+              border: Border.all(color: AppColors.border),
             ),
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.send_rounded, color: AppColors.primary),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('What happens next', style: textTheme.titleSmall),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        '1. $clientName gets the project request and can '
-                        'accept, ask for changes or decline.\n'
-                        '2. Once they accept, ${siteEngineerName ?? 'the site engineer'} '
-                        'gets it.\n'
-                        '3. When both accept, you can start the project.',
-                        style: textTheme.bodyMedium?.copyWith(height: 1.6),
-                      ),
-                    ],
-                  ),
+                Text('What happens next', style: textTheme.titleSmall),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  '1. $clientName gets the project request and can '
+                  'accept, ask for changes or decline.\n'
+                  '2. Once they accept, ${siteEngineerName ?? 'the site engineer'} '
+                  'gets it.\n'
+                  '3. When both accept, you can start the project.',
+                  style: textTheme.bodyMedium?.copyWith(height: 1.6),
                 ),
               ],
             ),

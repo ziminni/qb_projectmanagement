@@ -24,9 +24,6 @@ class AppShellTitle extends InheritedWidget {
   bool updateShouldNotify(AppShellTitle old) => old.title != title;
 }
 
-/// The shell's header, matching the Queen Builders hardware shell:
-/// 2px top accent gradient, vertical accent bar + Cinzel title & subtitle,
-/// date pill, vertical divider, Notifications pill, and 6px bottom MeasureRuler.
 class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   const AppTopBar({
     super.key,
@@ -39,13 +36,11 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   final SessionService session;
   final RoleDestination current;
-
-  /// Small context line under the title.
   final String eyebrow;
   final bool isNested;
   final bool wide;
 
-  static const height = 72.0;
+  static const height = 64.0;
 
   @override
   Size get preferredSize => const Size.fromHeight(height);
@@ -55,7 +50,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final accent = context.watch<LocalSettingsService>().accent;
+    // Keep watching LocalSettingsService so appearance switches rebuild cleanly.
+    context.watch<LocalSettingsService>();
     final subtitle = _subtitleFor(current.label, eyebrow);
     final hasSubtitle = subtitle.isNotEmpty;
 
@@ -63,139 +59,92 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       color: cs.surface,
       child: SafeArea(
         bottom: false,
-        child: SizedBox(
+        child: Container(
           height: height,
-          child: Column(
-            children: [
-              // Thin signature accent edge.
-              Container(
-                height: 2,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      accent.primary,
-                      accent.light,
-                      accent.primary.withValues(alpha: 0.25),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: wide ? AppSpacing.xl : AppSpacing.md,
-                  ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final showDatePill = wide && constraints.maxWidth >= 640;
-                      return Row(
-                        children: [
-                          if (!wide) ...[
-                            SizedBox(
-                              width: 38,
-                              height: 38,
-                              child: IconButton(
-                                tooltip: 'Open navigation menu',
-                                onPressed: () =>
-                                    Scaffold.of(context).openDrawer(),
-                                padding: EdgeInsets.zero,
-                                style: IconButton.styleFrom(
-                                  backgroundColor: isDark
-                                      ? cs.surfaceContainer
-                                      : AppColors.surfaceSunken,
-                                  foregroundColor: cs.onSurface,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: AppRadii.smAll,
-                                    side: BorderSide(color: cs.outlineVariant),
-                                  ),
-                                ),
-                                icon: const Icon(Icons.menu_rounded, size: 20),
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.md),
-                          ],
-                          Container(
-                            width: 3.5,
-                            height: hasSubtitle ? 32 : 22,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(2),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [accent.primary, accent.light],
-                              ),
-                            ),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: wide ? AppSpacing.xl : AppSpacing.md,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final showDate = wide && constraints.maxWidth >= 640;
+              return Row(
+                children: [
+                  if (!wide) ...[
+                    SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: IconButton(
+                        tooltip: 'Open navigation menu',
+                        onPressed: () => Scaffold.of(context).openDrawer(),
+                        padding: EdgeInsets.zero,
+                        style: IconButton.styleFrom(
+                          backgroundColor: isDark
+                              ? cs.surfaceContainer
+                              : AppColors.surfaceSunken,
+                          foregroundColor: cs.onSurface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadii.smAll,
+                            side: BorderSide(color: cs.outlineVariant),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  current.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: AppFonts.display,
-                                    fontSize: wide ? 19 : 16.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: cs.onSurface,
-                                    letterSpacing: 0.35,
-                                    height: 1.15,
-                                  ),
-                                ),
-                                if (hasSubtitle) ...[
-                                  const SizedBox(height: 1),
-                                  Text(
-                                    subtitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: AppFonts.body,
-                                      fontSize: 12,
-                                      color: cs.onSurfaceVariant,
-                                      height: 1.25,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
+                        ),
+                        icon: const Icon(Icons.menu_rounded, size: 18),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                  ],
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          current.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppFonts.body,
+                            fontSize: wide ? 17 : 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurface,
+                            letterSpacing: -0.2,
+                            height: 1.2,
                           ),
-                          if (showDatePill) ...[
-                            const SizedBox(width: AppSpacing.md),
-                            _HeaderDatePill(accent: accent, isDark: isDark),
-                            const SizedBox(width: AppSpacing.md),
-                            Container(
-                              width: 1,
-                              height: 22,
-                              color: cs.outlineVariant,
+                        ),
+                        if (hasSubtitle) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: AppFonts.body,
+                              fontSize: 12,
+                              color: cs.onSurfaceVariant,
+                              height: 1.25,
                             ),
-                            const SizedBox(width: AppSpacing.md),
-                          ] else
-                            const SizedBox(width: AppSpacing.sm),
-                          AppNotificationButton(
-                            userId: session.user!.id,
-                            compact: !wide,
                           ),
                         ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-              // Tape-measure signature edge.
-              Container(
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: cs.outlineVariant.withValues(alpha: 0.7),
+                      ],
                     ),
                   ),
-                ),
-                child: _MeasureRuler(height: 6, color: accent.primary),
-              ),
-            ],
+                  if (showDate) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    const _HeaderDateLabel(),
+                    const SizedBox(width: AppSpacing.md),
+                    Container(width: 1, height: 18, color: cs.outlineVariant),
+                    const SizedBox(width: AppSpacing.md),
+                  ] else
+                    const SizedBox(width: AppSpacing.sm),
+                  AppNotificationButton(
+                    userId: session.user!.id,
+                    compact: !wide,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -243,11 +192,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-class _HeaderDatePill extends StatelessWidget {
-  const _HeaderDatePill({required this.accent, required this.isDark});
-
-  final AppAccentPalette accent;
-  final bool isDark;
+class _HeaderDateLabel extends StatelessWidget {
+  const _HeaderDateLabel();
 
   static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _months = [
@@ -271,83 +217,15 @@ class _HeaderDatePill extends StatelessWidget {
     final now = DateTime.now();
     final formatted =
         '${_weekdays[now.weekday - 1]}, ${_months[now.month - 1]} ${now.day}, ${now.year}';
-    return Container(
-      height: 34,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: isDark ? cs.surfaceContainer : AppColors.surfaceSunken,
-        borderRadius: AppRadii.pillAll,
-        border: Border.all(color: cs.outlineVariant),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.calendar_today_outlined,
-            size: 13.5,
-            color: isDark ? accent.light : accent.onLightSurface,
-          ),
-          const SizedBox(width: 7),
-          Text(
-            formatted,
-            maxLines: 1,
-            style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: cs.onSurface,
-              height: 1.2,
-            ),
-          ),
-        ],
+    return Text(
+      formatted,
+      maxLines: 1,
+      style: TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: cs.onSurfaceVariant,
       ),
     );
   }
-}
-
-/// Tape-measure style tick marks along the bottom edge of the header.
-class _MeasureRuler extends StatelessWidget {
-  const _MeasureRuler({required this.height, required this.color});
-
-  final double height;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: CustomPaint(painter: _RulerPainter(color)),
-    );
-  }
-}
-
-class _RulerPainter extends CustomPainter {
-  const _RulerPainter(this.color);
-
-  final Color color;
-  static const double _step = 8;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.55)
-      ..strokeWidth = 1;
-
-    canvas.drawLine(Offset.zero, Offset(size.width, 0), paint);
-
-    var index = 0;
-    for (double x = 0; x <= size.width; x += _step, index++) {
-      final length = index % 10 == 0
-          ? size.height
-          : index % 5 == 0
-          ? size.height * 0.6
-          : size.height * 0.3;
-      canvas.drawLine(Offset(x, 0), Offset(x, length), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RulerPainter oldDelegate) =>
-      oldDelegate.color != color;
 }

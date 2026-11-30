@@ -49,69 +49,83 @@ class _DailyReportsIssueDialogState extends State<DailyReportsIssueDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Add issue or delay'),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<IssueType>(
-                  initialValue: _type,
-                  decoration: const InputDecoration(labelText: 'Type'),
-                  items: [
-                    for (final t in IssueType.values)
-                      DropdownMenuItem(value: t, child: Text(t.label)),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 420.0);
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: const Text('Add issue or delay'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButtonFormField<IssueType>(
+                      initialValue: _type,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Type'),
+                      items: [
+                        for (final t in IssueType.values)
+                          DropdownMenuItem(value: t, child: Text(t.label)),
+                      ],
+                      onChanged: (v) => setState(() => _type = v!),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    DropdownButtonFormField<IssueReason>(
+                      initialValue: _reason,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Reason'),
+                      items: [
+                        for (final r in IssueReason.values)
+                          DropdownMenuItem(value: r, child: Text(r.label)),
+                      ],
+                      onChanged: (v) => setState(() => _reason = v!),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _description,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Description',
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Describe the issue.'
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _days,
+                      decoration: const InputDecoration(
+                        labelText: 'Days lost',
+                        helperText: 'Supports time-extension requests.',
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: (v) => DailyReportRules.validateDaysLost(
+                        InputParsers.amount(v),
+                      ),
+                    ),
                   ],
-                  onChanged: (v) => setState(() => _type = v!),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                DropdownButtonFormField<IssueReason>(
-                  initialValue: _reason,
-                  decoration: const InputDecoration(labelText: 'Reason'),
-                  items: [
-                    for (final r in IssueReason.values)
-                      DropdownMenuItem(value: r, child: Text(r.label)),
-                  ],
-                  onChanged: (v) => setState(() => _reason = v!),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _description,
-                  maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Description'),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Describe the issue.'
-                      : null,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _days,
-                  decoration: const InputDecoration(
-                    labelText: 'Days lost',
-                    helperText: 'Supports time-extension requests.',
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  validator: (v) =>
-                      DailyReportRules.validateDaysLost(InputParsers.amount(v)),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Add')),
-      ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(onPressed: _submit, child: const Text('Add')),
+          ],
+        );
+      },
     );
   }
 }

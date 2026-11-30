@@ -30,10 +30,9 @@ class AppFigure extends StatelessWidget {
         const SizedBox(height: AppSpacing.xxs),
         Text(
           value,
-          style:
-              (textTheme.titleLarge ?? const TextStyle(fontSize: 18))
-                  .merge(AppTextStyles.numeric)
-                  .copyWith(fontWeight: FontWeight.w700, color: valueColor),
+          style: (textTheme.titleLarge ?? const TextStyle(fontSize: 18))
+              .merge(AppTextStyles.numeric)
+              .copyWith(fontWeight: FontWeight.w700, color: valueColor),
         ),
         if (detail != null) ...[
           const SizedBox(height: AppSpacing.xxs),

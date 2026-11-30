@@ -31,8 +31,8 @@ class DocumentsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       onTap: onOpen,
-      leading: Icon(_icon),
-      title: Text(document.name),
+      leading: Icon(_icon, size: 18),
+      title: Text(document.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         [
           document.fileName,
@@ -40,12 +40,14 @@ class DocumentsTile extends StatelessWidget {
           if (document.createdAt != null)
             Formatters.date(document.createdAt!.toLocal()),
         ].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
       trailing: onDelete == null
           ? null
           : IconButton(
               tooltip: 'Delete document',
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(Icons.delete_outline, size: 18),
               onPressed: onDelete,
             ),
     );

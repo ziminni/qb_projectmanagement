@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_radii.dart';
 import '../../../core/constants/app_spacing.dart';
 
-/// The dashboard's greeting banner with today's summary and quick actions.
+/// The dashboard's greeting banner with summary and quick actions.
 class DashboardHero extends StatelessWidget {
   const DashboardHero({
     super.key,
@@ -22,110 +20,61 @@ class DashboardHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.chrome, AppColors.brandGold, AppColors.brandGold],
-        ),
-        borderRadius: AppRadii.xlAll,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            right: -30,
-            top: -40,
-            child: Icon(
-              Icons.apartment_rounded,
-              size: 220,
-              color: Colors.white.withValues(alpha: 0.06),
-            ),
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final textTheme = theme.textTheme;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 560;
+        final buttons = [
+          for (final (i, (icon, label, onTap)) in actions.indexed)
+            i == 0
+                ? FilledButton.icon(
+                    onPressed: onTap,
+                    icon: Icon(icon, size: 18),
+                    label: Text(label),
+                  )
+                : OutlinedButton.icon(
+                    onPressed: onTap,
+                    icon: Icon(icon, size: 18),
+                    label: Text(label),
+                  ),
+        ];
+
+        return Container(
+          padding: EdgeInsets.all(compact ? AppSpacing.lg : AppSpacing.xl),
+          decoration: BoxDecoration(
+            color: cs.surface,
+            borderRadius: AppRadii.mdAll,
+            border: Border.all(color: cs.outlineVariant),
           ),
-          Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  DateFormat('EEEE, MMMM d').format(DateTime.now()),
-                  style: textTheme.labelMedium?.copyWith(
-                    color: AppColors.surfaceSunken,
-                    letterSpacing: 0.4,
-                  ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                greeting,
+                style: textTheme.headlineSmall?.copyWith(color: cs.onSurface),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                summary,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: cs.onSurfaceVariant,
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  greeting,
-                  style: textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontSize: 28,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  summary,
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: AppColors.selected,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                LayoutBuilder(
-                  builder: (context, c) {
-                    final buttons = [
-                      for (final (i, (icon, label, onTap)) in actions.indexed)
-                        i == 0
-                            ? FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: AppColors.primaryDark,
-                                ),
-                                onPressed: onTap,
-                                icon: Icon(icon, size: 18),
-                                label: Text(label),
-                              )
-                            : OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  side: BorderSide(
-                                    color: Colors.white.withValues(alpha: 0.35),
-                                  ),
-                                  backgroundColor: Colors.white.withValues(
-                                    alpha: 0.06,
-                                  ),
-                                ),
-                                onPressed: onTap,
-                                icon: Icon(icon, size: 18),
-                                label: Text(label),
-                              ),
-                    ];
-                    // Phones swipe through the actions instead of stacking.
-                    return c.maxWidth < 520
-                        ? SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                for (final b in buttons) ...[
-                                  b,
-                                  const SizedBox(width: AppSpacing.sm),
-                                ],
-                              ],
-                            ),
-                          )
-                        : Wrap(
-                            spacing: AppSpacing.sm,
-                            runSpacing: AppSpacing.sm,
-                            children: buttons,
-                          );
-                  },
+              ),
+              if (buttons.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.lg),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: buttons,
                 ),
               ],
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

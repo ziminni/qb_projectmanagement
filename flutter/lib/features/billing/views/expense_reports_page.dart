@@ -59,20 +59,23 @@ class ExpenseReportsPage extends StatelessWidget {
               runSpacing: AppSpacing.md,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                SizedBox(
-                  width: 420,
-                  child: DropdownButtonFormField<int>(
-                    initialValue: vm.projectId,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Project'),
-                    items: [
-                      for (final p in vm.projects)
-                        DropdownMenuItem(
-                          value: p.id,
-                          child: Text('${p.code} · ${p.name}'),
-                        ),
-                    ],
-                    onChanged: vm.setProject,
+                LayoutBuilder(
+                  builder: (context, constraints) => SizedBox(
+                    // ponytail: clamp so the filter never overflows a 412px phone.
+                    width: constraints.maxWidth.clamp(0.0, 420.0),
+                    child: DropdownButtonFormField<int>(
+                      initialValue: vm.projectId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Project'),
+                      items: [
+                        for (final p in vm.projects)
+                          DropdownMenuItem(
+                            value: p.id,
+                            child: Text('${p.code} · ${p.name}'),
+                          ),
+                      ],
+                      onChanged: vm.setProject,
+                    ),
                   ),
                 ),
                 if (r != null) AppPdfButton(build: r.pdfReport),

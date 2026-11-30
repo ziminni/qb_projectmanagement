@@ -19,7 +19,10 @@ class ProcurementCategoryField extends StatelessWidget {
         decoration: const InputDecoration(labelText: 'Charge to category'),
         items: [
           for (final c in vm.categoryOptions)
-            DropdownMenuItem(value: c.id, child: Text(c.name)),
+            DropdownMenuItem(
+              value: c.id,
+              child: Text(c.name, overflow: TextOverflow.ellipsis),
+            ),
         ],
         validator: (v) => v == null ? 'Choose the category.' : null,
         onChanged: vm.setCategory,

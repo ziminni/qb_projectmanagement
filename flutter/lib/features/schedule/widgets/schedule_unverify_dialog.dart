@@ -37,41 +37,52 @@ class _ScheduleUnverifyDialogState extends State<ScheduleUnverifyDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Un-verify to-do'),
-      content: SizedBox(
-        width: 400,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '"${widget.todo.title}" will stop counting toward progress. '
-                'The reason is saved in the audit log.',
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              TextFormField(
-                controller: _reason,
-                autofocus: true,
-                maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Reason'),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Enter a reason for un-verifying.'
-                    : null,
-              ),
-            ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 400.0);
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Un-verify')),
-      ],
+          title: const Text('Un-verify to-do'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '"${widget.todo.title}" will stop counting toward progress. '
+                      'The reason is saved in the audit log.',
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextFormField(
+                      controller: _reason,
+                      autofocus: true,
+                      maxLines: 3,
+                      decoration: const InputDecoration(labelText: 'Reason'),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter a reason for un-verifying.'
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(onPressed: _submit, child: const Text('Un-verify')),
+          ],
+        );
+      },
     );
   }
 }

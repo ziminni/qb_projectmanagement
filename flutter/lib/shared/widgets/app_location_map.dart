@@ -122,9 +122,9 @@ class _AppLocationMapState extends State<AppLocationMap> {
                 top: AppSpacing.sm,
                 right: AppSpacing.sm,
                 child: Material(
-                  color: Theme.of(context).colorScheme.surface.withValues(
-                    alpha: 0.94,
-                  ),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surface.withValues(alpha: 0.94),
                   elevation: 2,
                   borderRadius: AppRadii.mdAll,
                   clipBehavior: Clip.antiAlias,
@@ -179,11 +179,7 @@ class _MapControlButton extends StatelessWidget {
       message: tooltip,
       child: InkWell(
         onTap: onPressed,
-        child: SizedBox(
-          width: 34,
-          height: 34,
-          child: Icon(icon, size: 18),
-        ),
+        child: SizedBox(width: 34, height: 34, child: Icon(icon, size: 18)),
       ),
     );
   }

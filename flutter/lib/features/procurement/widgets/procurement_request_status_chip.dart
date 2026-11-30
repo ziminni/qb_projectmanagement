@@ -13,8 +13,8 @@ class ProcurementRequestStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (fg, bg) = switch (status) {
       MaterialRequestStatus.pending => (
-        AppColors.info,
-        AppColors.infoContainer,
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
       ),
       MaterialRequestStatus.rejected => (
         AppColors.error,
@@ -22,7 +22,7 @@ class ProcurementRequestStatusChip extends StatelessWidget {
       ),
       MaterialRequestStatus.ordered => (
         AppColors.textSecondary,
-        AppColors.surfaceMuted,
+        AppColors.surfaceSunken,
       ),
     };
     return AppStatusChip(label: status.label, foreground: fg, background: bg);

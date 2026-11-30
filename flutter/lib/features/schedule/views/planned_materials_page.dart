@@ -108,7 +108,9 @@ class _PlannedMaterialsPageState extends State<PlannedMaterialsPage> {
       if (!mounted) return;
       showSuccessAlert(
         context,
-        initial == null ? 'Planned material added.' : 'Planned material updated.',
+        initial == null
+            ? 'Planned material added.'
+            : 'Planned material updated.',
       );
       await _load();
     } catch (e) {
@@ -220,10 +222,7 @@ class _PlannedMaterialsPageState extends State<PlannedMaterialsPage> {
                     label: 'Planned material cost',
                     value: Formatters.peso(totalCost),
                   ),
-                AppFigure(
-                  label: 'Over-plan items',
-                  value: '$overPlanCount',
-                ),
+                AppFigure(label: 'Over-plan items', value: '$overPlanCount'),
               ],
             ),
           ),
@@ -348,16 +347,17 @@ class _CategoryMaterialCard extends StatelessWidget {
                               horizontal: 6,
                               vertical: 2,
                             ),
-                            decoration: const BoxDecoration(
-                              color: AppColors.warningContainer,
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceSunken,
                               borderRadius: AppRadii.smAll,
+                              border: Border.all(color: cs.outlineVariant),
                             ),
                             child: const Text(
                               'Over plan',
                               style: TextStyle(
-                                color: AppColors.warning,
+                                color: AppColors.textPrimary,
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -374,9 +374,7 @@ class _CategoryMaterialCard extends StatelessWidget {
                       Formatters.number(m.remainingQty),
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: m.isOverPlan
-                            ? AppColors.warning
-                            : cs.onSurface,
+                        color: m.isOverPlan ? AppColors.warning : cs.onSurface,
                       ),
                     ),
                   ),
@@ -499,110 +497,125 @@ class _PlannedMaterialFormDialogState
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        widget.initial == null
-            ? 'Add planned material'
-            : 'Edit planned material',
-      ),
-      content: SizedBox(
-        width: 440,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<int?>(
-                  initialValue:
-                      widget.categories.any((c) => c.id == _categoryId)
-                      ? _categoryId
-                      : null,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Item of work'),
-                  items: [
-                    const DropdownMenuItem<int?>(
-                      value: null,
-                      child: Text('General / Unassigned'),
-                    ),
-                    for (final c in widget.categories)
-                      DropdownMenuItem<int?>(
-                        value: c.id,
-                        child: Text(c.name, overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _categoryId = v),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _name,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Material & specification',
-                    hintText: 'e.g. Reflectorized Vest, Portland Cement (40kg)',
-                  ),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Enter the material name.'
-                      : null,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 440.0);
+        final compact = dialogWidth < 340;
+        final qtyField = TextFormField(
+          controller: _qty,
+          decoration: const InputDecoration(labelText: 'Planned qty'),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: (v) {
+            final n = InputParsers.amount(v);
+            if (n == null || n <= 0) {
+              return 'Enter a qty > 0.';
+            }
+            return null;
+          },
+        );
+        final unitField = TextFormField(
+          controller: _unit,
+          decoration: const InputDecoration(
+            labelText: 'Unit',
+            hintText: 'pcs, bags, pairs, set',
+          ),
+        );
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: Text(
+            widget.initial == null
+                ? 'Add planned material'
+                : 'Edit planned material',
+          ),
+          content: SizedBox(
+            width: dialogWidth,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _qty,
+                    DropdownButtonFormField<int?>(
+                      initialValue:
+                          widget.categories.any((c) => c.id == _categoryId)
+                          ? _categoryId
+                          : null,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Item of work',
+                      ),
+                      items: [
+                        const DropdownMenuItem<int?>(
+                          value: null,
+                          child: Text('General / Unassigned'),
+                        ),
+                        for (final c in widget.categories)
+                          DropdownMenuItem<int?>(
+                            value: c.id,
+                            child: Text(
+                              c.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _categoryId = v),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _name,
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Material & specification',
+                        hintText:
+                            'e.g. Reflectorized Vest, Portland Cement (40kg)',
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter the material name.'
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    if (compact) ...[
+                      qtyField,
+                      const SizedBox(height: AppSpacing.md),
+                      unitField,
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: qtyField),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(child: unitField),
+                        ],
+                      ),
+                    if (widget.showCosts) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      TextFormField(
+                        controller: _cost,
                         decoration: const InputDecoration(
-                          labelText: 'Planned qty',
+                          labelText: 'Estimated unit cost',
+                          prefixText: '₱ ',
                         ),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        validator: (v) {
-                          final n = InputParsers.amount(v);
-                          if (n == null || n <= 0) {
-                            return 'Enter a qty > 0.';
-                          }
-                          return null;
-                        },
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _unit,
-                        decoration: const InputDecoration(
-                          labelText: 'Unit',
-                          hintText: 'pcs, bags, pairs, set',
-                        ),
-                      ),
-                    ),
+                    ],
                   ],
                 ),
-                if (widget.showCosts) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  TextFormField(
-                    controller: _cost,
-                    decoration: const InputDecoration(
-                      labelText: 'Estimated unit cost',
-                      prefixText: '₱ ',
-                    ),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Save')),
-      ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(onPressed: _submit, child: const Text('Save')),
+          ],
+        );
+      },
     );
   }
 }

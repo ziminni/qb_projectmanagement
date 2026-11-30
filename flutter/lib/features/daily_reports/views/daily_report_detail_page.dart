@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_radii.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/app_messages.dart';
@@ -74,14 +75,25 @@ class DailyReportDetailPage extends StatelessWidget {
             AppWorkflowSteps.dailyReport(r.status),
             gap,
             if (r.remarks != null) ...[
-              Card(
-                color: AppColors.warningContainer,
-                child: ListTile(
-                  leading: const Icon(Icons.undo, color: AppColors.warning),
-                  title: Text(
-                    'Returned by ${vm.userName(r.reviewedBy) ?? 'the owner'}',
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSunken,
+                  borderRadius: AppRadii.mdAll,
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
                   ),
-                  subtitle: Text(r.remarks!),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Returned by ${vm.userName(r.reviewedBy) ?? 'the owner'}',
+                      style: textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(r.remarks!, style: textTheme.bodyMedium),
+                  ],
                 ),
               ),
               gap,
@@ -191,9 +203,11 @@ class DailyReportDetailPage extends StatelessWidget {
                             dense: true,
                             leading: Icon(
                               t.isVerified
-                                  ? Icons.verified
+                                  ? Icons.verified_outlined
                                   : Icons.check_circle_outline,
-                              color: t.isVerified ? AppColors.success : null,
+                              color: t.isVerified
+                                  ? AppColors.textPrimary
+                                  : AppColors.textSecondary,
                             ),
                             title: Text(t.title),
                             subtitle: Text(

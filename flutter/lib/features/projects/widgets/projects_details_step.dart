@@ -222,14 +222,19 @@ class _BarChartImportBox extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Import Bar Chart / Gantt (.xlsx)', style: theme.textTheme.titleSmall),
+        Text(
+          'Import Bar Chart / Gantt (.xlsx)',
+          style: theme.textTheme.titleSmall,
+        ),
         const SizedBox(height: 2),
         Text(
           hasStartDate
               ? 'Upload your DPWH SF-INFR-41 Bar Chart (.xlsx) and choose the sheet. '
                     'Target end date and Contract amount (Step 3) will auto-fill from the file.'
               : 'Select a Start date above first to unlock Bar Chart import.',
-          style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: cs.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
         Wrap(
@@ -285,9 +290,10 @@ class _BarChartImportBox extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.errorContainer,
               borderRadius: AppRadii.mdAll,
+              border: Border.all(color: cs.outlineVariant),
             ),
             child: Text(
               error!,
@@ -300,7 +306,7 @@ class _BarChartImportBox extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
+              color: AppColors.surfaceSunken,
               borderRadius: AppRadii.mdAll,
               border: Border.all(color: cs.outlineVariant),
             ),
@@ -310,7 +316,11 @@ class _BarChartImportBox extends StatelessWidget {
               children: [
                 _metric(theme, 'Items of work', '${rows.length}'),
                 if (preview!.totalDays != null)
-                  _metric(theme, 'Duration', '${preview!.totalDays} calendar days'),
+                  _metric(
+                    theme,
+                    'Duration',
+                    '${preview!.totalDays} calendar days',
+                  ),
                 if (preview!.targetEndDate != null)
                   _metric(
                     theme,
@@ -345,7 +355,10 @@ class _BarChartImportBox extends StatelessWidget {
                     columns: [
                       const DataColumn(label: Text('Item of work')),
                       if (hasBudget)
-                        const DataColumn(label: Text('Planned cost'), numeric: true),
+                        const DataColumn(
+                          label: Text('Planned cost'),
+                          numeric: true,
+                        ),
                       const DataColumn(label: Text('Weeks')),
                       const DataColumn(label: Text('Days'), numeric: true),
                       const DataColumn(label: Text('Gantt dates')),
@@ -356,7 +369,9 @@ class _BarChartImportBox extends StatelessWidget {
                           cells: [
                             DataCell(
                               ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 260),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 260,
+                                ),
                                 child: Text(
                                   r.name,
                                   overflow: TextOverflow.ellipsis,
@@ -372,10 +387,16 @@ class _BarChartImportBox extends StatelessWidget {
                                 ),
                               ),
                             DataCell(
-                              Text(r.plannedWeeks.isEmpty ? '—' : r.plannedWeeks),
+                              Text(
+                                r.plannedWeeks.isEmpty ? '—' : r.plannedWeeks,
+                              ),
                             ),
                             DataCell(
-                              Text(r.plannedDays == null ? '—' : '${r.plannedDays}'),
+                              Text(
+                                r.plannedDays == null
+                                    ? '—'
+                                    : '${r.plannedDays}',
+                              ),
                             ),
                             DataCell(
                               Text(

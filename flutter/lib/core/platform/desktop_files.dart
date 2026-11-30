@@ -49,7 +49,8 @@ Future<File> saveToDownloadsAndOpen(
   Uint8List bytes, {
   Future<ProcessResult> Function(String executable, List<String> args)? run,
 }) async {
-  final home = Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
+  final home =
+      Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
   Directory targetDir;
   if (home != null && home.isNotEmpty) {
     final downloads = Directory('$home${Platform.pathSeparator}Downloads');
@@ -70,7 +71,9 @@ Future<File> saveToDownloadsAndOpen(
   var candidate = File('${targetDir.path}${Platform.pathSeparator}$clean');
   var n = 1;
   while (await candidate.exists()) {
-    candidate = File('${targetDir.path}${Platform.pathSeparator}$stem ($n)$ext');
+    candidate = File(
+      '${targetDir.path}${Platform.pathSeparator}$stem ($n)$ext',
+    );
     n++;
   }
   await candidate.writeAsBytes(bytes, flush: true);

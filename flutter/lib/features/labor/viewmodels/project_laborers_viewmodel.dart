@@ -35,8 +35,7 @@ class ProjectLaborersViewModel extends ChangeNotifier with ActionRunner {
   String? get error => _error;
   AppRole get role => _session.activeRole!;
 
-  bool get canRequest =>
-      role == AppRole.siteEngineer || role == AppRole.owner;
+  bool get canRequest => role == AppRole.siteEngineer || role == AppRole.owner;
   bool get canReview => role == AppRole.owner;
 
   List<ProjectWorkerRequest> get pendingRequests => _requests

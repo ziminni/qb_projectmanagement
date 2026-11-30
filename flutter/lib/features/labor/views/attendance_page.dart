@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../shared/widgets/app_action_bar.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_radii.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/app_messages.dart';
@@ -59,67 +60,115 @@ class _AttendancePageState extends State<AttendancePage> {
                   child: ListView(
                     padding: pagePadding(context),
                     children: [
-                      Wrap(
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.md,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 320,
-                            child: DropdownButtonFormField<int>(
-                              initialValue: vm.projectId,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Site',
-                              ),
-                              items: [
-                                for (final p in vm.projectOptions)
-                                  DropdownMenuItem(
-                                    value: p.id,
-                                    child: Text('${p.code} · ${p.name}'),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final siteField = DropdownButtonFormField<int>(
+                            initialValue: vm.projectId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Site',
+                            ),
+                            items: [
+                              for (final p in vm.projectOptions)
+                                DropdownMenuItem(
+                                  value: p.id,
+                                  child: Text(
+                                    '${p.code} · ${p.name}',
+                                    overflow: TextOverflow.ellipsis,
                                   ),
+                                ),
+                            ],
+                            onChanged: vm.setProject,
+                          );
+                          final dateField = AppDateField(
+                            label: 'Date',
+                            value: vm.date,
+                            hasError: false,
+                            onTap: () async {
+                              final d = await showDatePicker(
+                                context: context,
+                                firstDate: DateTime(2024),
+                                lastDate: DateTime.now(),
+                                initialDate: vm.date,
+                              );
+                              if (d != null) await vm.setDate(d);
+                            },
+                          );
+                          if (constraints.maxWidth < 640) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                siteField,
+                                const SizedBox(height: AppSpacing.md),
+                                Wrap(
+                                  spacing: AppSpacing.sm,
+                                  runSpacing: AppSpacing.sm,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    SizedBox(
+                                      width: constraints.maxWidth.clamp(
+                                        160.0,
+                                        200.0,
+                                      ),
+                                      child: dateField,
+                                    ),
+                                    if (!locked) ...[
+                                      OutlinedButton.icon(
+                                        onPressed: () => vm.markAll(
+                                          AttendanceStatus.present,
+                                        ),
+                                        icon: const Icon(Icons.done_all),
+                                        label: const Text('Mark all present'),
+                                      ),
+                                      TextButton(
+                                        onPressed: vm.clearAll,
+                                        child: const Text('Clear'),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                               ],
-                              onChanged: vm.setProject,
-                            ),
-                          ),
-                          SizedBox(
-                            width: 200,
-                            child: AppDateField(
-                              label: 'Date',
-                              value: vm.date,
-                              hasError: false,
-                              onTap: () async {
-                                final d = await showDatePicker(
-                                  context: context,
-                                  firstDate: DateTime(2024),
-                                  lastDate: DateTime.now(),
-                                  initialDate: vm.date,
-                                );
-                                if (d != null) await vm.setDate(d);
-                              },
-                            ),
-                          ),
-                          if (!locked) ...[
-                            OutlinedButton.icon(
-                              onPressed: () =>
-                                  vm.markAll(AttendanceStatus.present),
-                              icon: const Icon(Icons.done_all),
-                              label: const Text('Mark all present'),
-                            ),
-                            TextButton(
-                              onPressed: vm.clearAll,
-                              child: const Text('Clear'),
-                            ),
-                          ],
-                        ],
+                            );
+                          }
+                          return Wrap(
+                            spacing: AppSpacing.md,
+                            runSpacing: AppSpacing.md,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              SizedBox(width: 320, child: siteField),
+                              SizedBox(width: 200, child: dateField),
+                              if (!locked) ...[
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      vm.markAll(AttendanceStatus.present),
+                                  icon: const Icon(Icons.done_all),
+                                  label: const Text('Mark all present'),
+                                ),
+                                TextButton(
+                                  onPressed: vm.clearAll,
+                                  child: const Text('Clear'),
+                                ),
+                              ],
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: AppSpacing.md),
                       if (locked)
-                        Card(
-                          color: AppColors.surfaceMuted,
-                          child: ListTile(
-                            leading: const Icon(Icons.lock_outline),
-                            title: Text(vm.lockedReason!),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: Container(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceSunken,
+                              borderRadius: AppRadii.mdAll,
+                              border: Border.all(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.outlineVariant,
+                              ),
+                            ),
+                            child: Text(vm.lockedReason!),
                           ),
                         ),
                       Text(

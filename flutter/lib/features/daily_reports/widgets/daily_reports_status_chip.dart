@@ -14,16 +14,19 @@ class DailyReportsStatusChip extends StatelessWidget {
     final (fg, bg) = switch (status) {
       DailyReportStatus.draft => (
         AppColors.textSecondary,
-        AppColors.surfaceMuted,
+        AppColors.surfaceSunken,
       ),
-      DailyReportStatus.submitted => (AppColors.info, AppColors.infoContainer),
+      DailyReportStatus.submitted => (
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
+      ),
       DailyReportStatus.approved => (
-        AppColors.success,
-        AppColors.successContainer,
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
       ),
       DailyReportStatus.returned => (
-        AppColors.warning,
-        AppColors.warningContainer,
+        AppColors.textSecondary,
+        AppColors.surfaceSunken,
       ),
     };
     return AppStatusChip(label: status.label, foreground: fg, background: bg);

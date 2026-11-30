@@ -28,38 +28,49 @@ class _DailyReportsReturnDialogState extends State<DailyReportsReturnDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Return report'),
-      content: SizedBox(
-        width: 400,
-        child: Form(
-          key: _formKey,
-          child: TextFormField(
-            controller: _remarks,
-            autofocus: true,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Remarks',
-              hintText: 'What should the site engineer fix?',
-            ),
-            validator: DailyReportRules.validateReturnRemarks,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 400.0);
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (_formKey.currentState!.validate()) {
-              Navigator.of(context).pop(_remarks.text.trim());
-            }
-          },
-          child: const Text('Return'),
-        ),
-      ],
+          title: const Text('Return report'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: TextFormField(
+                  controller: _remarks,
+                  autofocus: true,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Remarks',
+                    hintText: 'What should the site engineer fix?',
+                  ),
+                  validator: DailyReportRules.validateReturnRemarks,
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (_formKey.currentState!.validate()) {
+                  Navigator.of(context).pop(_remarks.text.trim());
+                }
+              },
+              child: const Text('Return'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

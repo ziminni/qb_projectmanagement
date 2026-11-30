@@ -126,7 +126,6 @@ class _WorkersKpiGrid extends StatelessWidget {
         value: '${vm.activeCount}',
         detail: '${vm.inactiveCount} inactive',
         icon: Icons.engineering_outlined,
-        color: AppColors.success,
         progress: vm.totalCount == 0 ? 0 : vm.activeCount / vm.totalCount,
         onTap: () => vm.setActiveFilter(vm.activeFilter == true ? null : true),
       ),
@@ -136,7 +135,6 @@ class _WorkersKpiGrid extends StatelessWidget {
           value: Formatters.peso(vm.averageDailyRate),
           detail: 'Active crew average',
           icon: Icons.payments_outlined,
-          color: AppColors.brandGoldText,
         ),
         DashboardStatTile(
           label: 'Outstanding advances',
@@ -145,9 +143,6 @@ class _WorkersKpiGrid extends StatelessWidget {
               ? 'No unpaid cash advances'
               : '${vm.workersWithAdvanceCount} worker${vm.workersWithAdvanceCount == 1 ? '' : 's'} · auto-deducts next payday',
           icon: Icons.account_balance_wallet_outlined,
-          color: vm.totalCashAdvanceBalance > 0
-              ? AppColors.warning
-              : AppColors.success,
         ),
       ] else
         DashboardStatTile(
@@ -155,7 +150,6 @@ class _WorkersKpiGrid extends StatelessWidget {
           value: '${vm.distinctTradeCount}',
           detail: 'Across ${vm.activeCount} active workers',
           icon: Icons.construction_outlined,
-          color: AppColors.brandGoldText,
         ),
     ];
 
@@ -218,68 +212,95 @@ class _WorkersFilterBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final trades = vm.availableTrades;
 
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        SizedBox(
-          width: 280,
-          child: TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search, size: 20),
-              hintText: 'Search name or trade',
-              isDense: true,
+    final searchField = TextField(
+      decoration: const InputDecoration(
+        prefixIcon: Icon(Icons.search, size: 20),
+        hintText: 'Search name or trade',
+        isDense: true,
+      ),
+      onChanged: vm.setQuery,
+    );
+
+    final tradeDropdown = Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: AppRadii.mdAll,
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String?>(
+          value: vm.tradeFilter,
+          isDense: true,
+          isExpanded: true,
+          icon: const Icon(Icons.expand_more, size: 18),
+          items: [
+            const DropdownMenuItem<String?>(
+              value: null,
+              child: Text('All trades', overflow: TextOverflow.ellipsis),
             ),
-            onChanged: vm.setQuery,
-          ),
+            for (final t in trades)
+              DropdownMenuItem<String?>(
+                value: t,
+                child: Text(t, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: vm.setTradeFilter,
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            borderRadius: AppRadii.mdAll,
-            border: Border.all(color: scheme.outlineVariant),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String?>(
-              value: vm.tradeFilter,
-              isDense: true,
-              icon: const Icon(Icons.expand_more, size: 18),
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('All trades'),
-                ),
-                for (final t in trades)
-                  DropdownMenuItem<String?>(value: t, child: Text(t)),
+      ),
+    );
+
+    final statusDropdown = Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: AppRadii.mdAll,
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<bool?>(
+          value: vm.activeFilter,
+          isDense: true,
+          isExpanded: true,
+          icon: const Icon(Icons.expand_more, size: 18),
+          items: const [
+            DropdownMenuItem<bool?>(value: null, child: Text('All status')),
+            DropdownMenuItem<bool?>(value: true, child: Text('Active')),
+            DropdownMenuItem<bool?>(value: false, child: Text('Inactive')),
+          ],
+          onChanged: vm.setActiveFilter,
+        ),
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 680) {
+          return Row(
+            children: [
+              Expanded(child: searchField),
+              const SizedBox(width: AppSpacing.sm),
+              SizedBox(width: 190, child: tradeDropdown),
+              const SizedBox(width: AppSpacing.sm),
+              SizedBox(width: 150, child: statusDropdown),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            searchField,
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(child: tradeDropdown),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: statusDropdown),
               ],
-              onChanged: vm.setTradeFilter,
             ),
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            borderRadius: AppRadii.mdAll,
-            border: Border.all(color: scheme.outlineVariant),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<bool?>(
-              value: vm.activeFilter,
-              isDense: true,
-              icon: const Icon(Icons.expand_more, size: 18),
-              items: const [
-                DropdownMenuItem<bool?>(value: null, child: Text('All status')),
-                DropdownMenuItem<bool?>(value: true, child: Text('Active')),
-                DropdownMenuItem<bool?>(value: false, child: Text('Inactive')),
-              ],
-              onChanged: vm.setActiveFilter,
-            ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -294,12 +315,121 @@ class _WorkerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final initials = worker.fullName
-        .split(' ')
-        .where((p) => p.isNotEmpty)
-        .take(2)
-        .map((p) => p[0])
-        .join();
+
+    final nameAndTrade = Row(
+      children: [
+        Flexible(
+          child: Text(
+            worker.fullName,
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: 2,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSunken,
+            borderRadius: AppRadii.smAll,
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Text(
+            worker.trade,
+            style: textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+
+    final details = Text(
+      [
+        if (!worker.dailyRateHidden) '${Formatters.peso(worker.dailyRate)}/day',
+        if (worker.phone != null && worker.phone!.trim().isNotEmpty)
+          worker.phone!,
+        if (worker.address != null && worker.address!.trim().isNotEmpty)
+          worker.address!,
+      ].join(' · '),
+      style: textTheme.bodySmall?.merge(AppTextStyles.numeric),
+      overflow: TextOverflow.ellipsis,
+    );
+
+    final chips = Wrap(
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (!worker.dailyRateHidden && worker.cashAdvanceBalance > 0)
+          AppStatusChip(
+            label: 'CA ${Formatters.peso(worker.cashAdvanceBalance)}',
+            foreground: AppColors.textPrimary,
+            background: AppColors.surfaceSunken,
+          ),
+        AppStatusChip(
+          label: worker.isActive ? 'Active' : 'Inactive',
+          foreground: worker.isActive
+              ? AppColors.textPrimary
+              : AppColors.textSecondary,
+          background: AppColors.surfaceSunken,
+        ),
+      ],
+    );
+
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!worker.dailyRateHidden && worker.isActive)
+          IconButton(
+            tooltip: 'Record cash advance',
+            icon: const Icon(Icons.payments_outlined, size: 19),
+            onPressed: vm.isBusy
+                ? null
+                : () async {
+                    final amount = await _RecordWorkerAdvanceDialog.show(
+                      context,
+                      worker: worker,
+                    );
+                    if (amount != null && context.mounted) {
+                      final ok = await reportAction(
+                        context,
+                        vm.recordCashAdvance(worker.id, amount),
+                      );
+                      if (ok && context.mounted) {
+                        showSuccessAlert(
+                          context,
+                          '${Formatters.peso(amount)} cash advance recorded for ${worker.fullName}. It will auto-deduct on upcoming paydays.',
+                        );
+                      }
+                    }
+                  },
+          ),
+        IconButton(
+          tooltip: worker.isActive ? 'Set inactive' : 'Reactivate worker',
+          icon: Icon(
+            worker.isActive ? Icons.person_off_outlined : Icons.person_outline,
+            size: 19,
+          ),
+          onPressed: vm.isBusy
+              ? null
+              : () async {
+                  final ok = await reportAction(
+                    context,
+                    vm.toggleActive(worker),
+                  );
+                  if (ok && context.mounted) {
+                    showSuccessAlert(
+                      context,
+                      worker.isActive
+                          ? '${worker.fullName} marked inactive.'
+                          : '${worker.fullName} reactivated.',
+                    );
+                  }
+                },
+        ),
+      ],
+    );
 
     return InkWell(
       onTap: () async {
@@ -320,150 +450,44 @@ class _WorkerRow extends StatelessWidget {
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: worker.isActive
-                  ? AppColors.selected
-                  : scheme.surfaceContainerHighest,
-              child: Text(
-                initials,
-                style: textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: worker.isActive
-                      ? AppColors.brandGoldText
-                      : scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 560) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      Flexible(
-                        child: Text(
-                          worker.fullName,
-                          style: textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest.withValues(
-                            alpha: 0.7,
-                          ),
-                          borderRadius: AppRadii.smAll,
-                        ),
-                        child: Text(
-                          worker.trade,
-                          style: textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                      Expanded(child: nameAndTrade),
+                      actions,
                     ],
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    [
-                      if (!worker.dailyRateHidden)
-                        '${Formatters.peso(worker.dailyRate)}/day',
-                      if (worker.phone != null &&
-                          worker.phone!.trim().isNotEmpty)
-                        worker.phone!,
-                      if (worker.address != null &&
-                          worker.address!.trim().isNotEmpty)
-                        worker.address!,
-                    ].join(' · '),
-                    style: textTheme.bodySmall?.merge(AppTextStyles.numeric),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  const SizedBox(height: 2),
+                  details,
+                  const SizedBox(height: AppSpacing.xs),
+                  chips,
                 ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            if (!worker.dailyRateHidden && worker.cashAdvanceBalance > 0) ...[
-              AppStatusChip(
-                label: 'CA ${Formatters.peso(worker.cashAdvanceBalance)}',
-                foreground: AppColors.warning,
-                background: AppColors.warningContainer,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-            ],
-            AppStatusChip(
-              label: worker.isActive ? 'Active' : 'Inactive',
-              foreground: worker.isActive
-                  ? AppColors.success
-                  : AppColors.textSecondary,
-              background: worker.isActive
-                  ? AppColors.successContainer
-                  : AppColors.surfaceMuted,
-            ),
-            if (!worker.dailyRateHidden && worker.isActive) ...[
-              const SizedBox(width: AppSpacing.xs),
-              IconButton(
-                tooltip: 'Record cash advance',
-                icon: const Icon(Icons.payments_outlined, size: 19),
-                onPressed: vm.isBusy
-                    ? null
-                    : () async {
-                        final amount = await _RecordWorkerAdvanceDialog.show(
-                          context,
-                          worker: worker,
-                        );
-                        if (amount != null && context.mounted) {
-                          final ok = await reportAction(
-                            context,
-                            vm.recordCashAdvance(worker.id, amount),
-                          );
-                          if (ok && context.mounted) {
-                            showSuccessAlert(
-                              context,
-                              '${Formatters.peso(amount)} cash advance recorded for ${worker.fullName}. It will auto-deduct on upcoming paydays.',
-                            );
-                          }
-                        }
-                      },
-              ),
-            ],
-            const SizedBox(width: AppSpacing.xs),
-            IconButton(
-              tooltip: worker.isActive ? 'Set inactive' : 'Reactivate worker',
-              icon: Icon(
-                worker.isActive
-                    ? Icons.person_off_outlined
-                    : Icons.person_outline,
-                size: 19,
-              ),
-              onPressed: vm.isBusy
-                  ? null
-                  : () async {
-                      final ok = await reportAction(
-                        context,
-                        vm.toggleActive(worker),
-                      );
-                      if (ok && context.mounted) {
-                        showSuccessAlert(
-                          context,
-                          worker.isActive
-                              ? '${worker.fullName} marked inactive.'
-                              : '${worker.fullName} reactivated.',
-                        );
-                      }
-                    },
-            ),
-          ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      nameAndTrade,
+                      const SizedBox(height: 3),
+                      details,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                chips,
+                const SizedBox(width: AppSpacing.xs),
+                actions,
+              ],
+            );
+          },
         ),
       ),
     );
@@ -475,13 +499,11 @@ class _RecordWorkerAdvanceDialog extends StatefulWidget {
 
   final Worker worker;
 
-  static Future<double?> show(
-    BuildContext context, {
-    required Worker worker,
-  }) => showDialog<double>(
-    context: context,
-    builder: (_) => _RecordWorkerAdvanceDialog(worker: worker),
-  );
+  static Future<double?> show(BuildContext context, {required Worker worker}) =>
+      showDialog<double>(
+        context: context,
+        builder: (_) => _RecordWorkerAdvanceDialog(worker: worker),
+      );
 
   @override
   State<_RecordWorkerAdvanceDialog> createState() =>
@@ -509,75 +531,86 @@ class _RecordWorkerAdvanceDialogState
     final cs = Theme.of(context).colorScheme;
     final current = widget.worker.cashAdvanceBalance;
 
-    return AlertDialog(
-      title: Text('Cash advance · ${widget.worker.fullName}'),
-      content: SizedBox(
-        width: 400,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (current > 0) ...[
-                Text(
-                  'Current unpaid balance: ${Formatters.peso(current)}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.warning,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              TextFormField(
-                controller: _amount,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: 'Amount borrowed',
-                  helperText:
-                      'Automatically deducted on upcoming paydays until paid off.',
-                  prefixIcon: SizedBox(
-                    width: 36,
-                    child: Center(
-                      child: Text(
-                        '₱',
-                        style: TextStyle(
-                          fontFamily: AppFonts.body,
-                          fontFamilyFallback: AppFonts.fallback,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: cs.onSurfaceVariant,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 400.0);
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: Text('Cash advance · ${widget.worker.fullName}'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (current > 0) ...[
+                      Text(
+                        'Current unpaid balance: ${Formatters.peso(current)}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                    TextFormField(
+                      controller: _amount,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        labelText: 'Amount borrowed',
+                        helperText:
+                            'Automatically deducted on upcoming paydays until paid off.',
+                        prefixIcon: SizedBox(
+                          width: 36,
+                          child: Center(
+                            child: Text(
+                              '₱',
+                              style: TextStyle(
+                                fontFamily: AppFonts.body,
+                                fontFamilyFallback: AppFonts.fallback,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                        prefixIconConstraints: const BoxConstraints(
+                          minWidth: 36,
+                          minHeight: 0,
+                        ),
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: (v) {
+                        final val = InputParsers.amount(v);
+                        if (val == null || val <= 0) {
+                          return 'Enter an amount greater than 0.';
+                        }
+                        return null;
+                      },
                     ),
-                  ),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 0,
-                  ),
+                  ],
                 ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                validator: (v) {
-                  final val = InputParsers.amount(v);
-                  if (val == null || val <= 0) {
-                    return 'Enter an amount greater than 0.';
-                  }
-                  return null;
-                },
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Record')),
-      ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(onPressed: _submit, child: const Text('Record')),
+          ],
+        );
+      },
     );
   }
 }

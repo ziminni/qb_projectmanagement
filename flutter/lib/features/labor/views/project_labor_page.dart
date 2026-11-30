@@ -67,13 +67,24 @@ class ProjectLaborPage extends StatelessWidget {
                   if (vm.recentDays.isEmpty)
                     const ListTile(title: Text('No attendance recorded.')),
                   for (final d in vm.recentDays)
-                    ListTile(
-                      dense: true,
-                      title: Text(Formatters.date(d.date)),
-                      trailing: Text(
-                        '${d.present} present · ${d.halfDay} half · '
-                        '${d.absent} absent',
-                      ),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final counts =
+                            '${d.present} present · ${d.halfDay} half · '
+                            '${d.absent} absent';
+                        if (constraints.maxWidth < 460) {
+                          return ListTile(
+                            dense: true,
+                            title: Text(Formatters.date(d.date)),
+                            subtitle: Text(counts),
+                          );
+                        }
+                        return ListTile(
+                          dense: true,
+                          title: Text(Formatters.date(d.date)),
+                          trailing: Text(counts),
+                        );
+                      },
                     ),
                 ],
               ),

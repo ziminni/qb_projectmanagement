@@ -101,92 +101,110 @@ class _ScheduleCategoryFormDialogState
   @override
   Widget build(BuildContext context) {
     final editing = widget.initialName != null;
-    return AlertDialog(
-      title: Text(editing ? 'Edit item of work' : 'Add item of work'),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _name,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Item of work',
-                  hintText: 'e.g. Mobilization & Site Clearing',
-                ),
-                textInputAction: TextInputAction.next,
-                validator: ScheduleRules.validateCategoryName,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _weeks,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 420.0);
+        final compact = dialogWidth < 340;
+        final weeksField = TextFormField(
+          controller: _weeks,
+          decoration: const InputDecoration(
+            labelText: 'Weeks',
+            hintText: 'e.g. Week 1 or 2-3',
+          ),
+          textInputAction: TextInputAction.next,
+        );
+        final daysField = TextFormField(
+          controller: _days,
+          decoration: const InputDecoration(
+            labelText: 'Days',
+            hintText: 'e.g. 14',
+          ),
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          validator: (text) {
+            final raw = text?.trim() ?? '';
+            if (raw.isEmpty) return null;
+            final n = int.tryParse(raw);
+            if (n == null || n <= 0) return 'Enter days > 0.';
+            return null;
+          },
+        );
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: Text(editing ? 'Edit item of work' : 'Add item of work'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: _name,
+                      autofocus: true,
                       decoration: const InputDecoration(
-                        labelText: 'Weeks',
-                        hintText: 'e.g. Week 1 or 2-3',
+                        labelText: 'Item of work',
+                        hintText: 'e.g. Mobilization & Site Clearing',
                       ),
                       textInputAction: TextInputAction.next,
+                      validator: ScheduleRules.validateCategoryName,
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _days,
-                      decoration: const InputDecoration(
-                        labelText: 'Days',
-                        hintText: 'e.g. 14',
+                    const SizedBox(height: 16),
+                    if (compact) ...[
+                      weeksField,
+                      const SizedBox(height: 12),
+                      daysField,
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: weeksField),
+                          const SizedBox(width: 12),
+                          Expanded(child: daysField),
+                        ],
                       ),
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _budget,
+                      decoration: const InputDecoration(
+                        labelText: 'Budget (optional)',
+                        prefixText: '₱ ',
+                        helperText: 'Used to weight this item in progress.',
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onFieldSubmitted: (_) => _submit(),
                       validator: (text) {
                         final raw = text?.trim() ?? '';
-                        if (raw.isEmpty) return null;
-                        final n = int.tryParse(raw);
-                        if (n == null || n <= 0) return 'Enter days > 0.';
-                        return null;
+                        final budget = _parseBudget(raw);
+                        if (raw.isNotEmpty && budget == null) {
+                          return 'Enter an amount, e.g. 500000.';
+                        }
+                        return ScheduleRules.validateBudget(budget) ??
+                            widget.validateBudgetTotal(budget);
                       },
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _budget,
-                decoration: const InputDecoration(
-                  labelText: 'Budget (optional)',
-                  prefixText: '₱ ',
-                  helperText: 'Used to weight this item in progress.',
+                  ],
                 ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onFieldSubmitted: (_) => _submit(),
-                validator: (text) {
-                  final raw = text?.trim() ?? '';
-                  final budget = _parseBudget(raw);
-                  if (raw.isNotEmpty && budget == null) {
-                    return 'Enter an amount, e.g. 500000.';
-                  }
-                  return ScheduleRules.validateBudget(budget) ??
-                      widget.validateBudgetTotal(budget);
-                },
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: Text(editing ? 'Save' : 'Add')),
-      ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: _submit,
+              child: Text(editing ? 'Save' : 'Add'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

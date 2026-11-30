@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_radii.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
@@ -44,19 +43,6 @@ class ProjectsProjectCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      borderRadius: AppRadii.mdAll,
-                    ),
-                    child: const Icon(
-                      Icons.apartment_rounded,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,22 +58,10 @@ class ProjectsProjectCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.place_outlined,
-                              size: 14,
-                              color: AppColors.textSecondary,
-                            ),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: Text(
-                                project.location,
-                                style: textTheme.bodySmall,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
+                        Text(
+                          project.location,
+                          style: textTheme.bodySmall,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
@@ -117,9 +91,8 @@ class ProjectsProjectCard extends StatelessWidget {
                       flex: 3,
                       child: AppStatusChip(
                         label: 'Behind schedule',
-                        icon: Icons.warning_amber_rounded,
-                        foreground: AppColors.warning,
-                        background: AppColors.warningContainer,
+                        foreground: AppColors.textPrimary,
+                        background: AppColors.surfaceSunken,
                       ),
                     ),
                 ],
@@ -128,17 +101,11 @@ class ProjectsProjectCard extends StatelessWidget {
               AppProgressBar(
                 value: progress.progress,
                 planned: progress.plannedProgress,
-                color: isBehind ? AppColors.warning : AppColors.progressFill,
+                color: AppColors.progressFill,
               ),
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
-                  const Icon(
-                    Icons.event_outlined,
-                    size: 15,
-                    color: AppColors.textSecondary,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
                       Formatters.dateRange(
@@ -149,6 +116,7 @@ class ProjectsProjectCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
                   Text(
                     'Planned ${Formatters.percent(progress.plannedProgress)}',
                     style: textTheme.bodySmall,

@@ -144,7 +144,8 @@ abstract final class AppTheme {
             (s) => s.contains(WidgetState.selected) ? onAccent : darkMuted,
           ),
           trackColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? accent : darkSurfaceRaised,
+            (s) =>
+                s.contains(WidgetState.selected) ? accent : darkSurfaceRaised,
           ),
           trackOutlineColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected) ? accent : darkBorder,

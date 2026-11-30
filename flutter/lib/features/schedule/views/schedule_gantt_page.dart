@@ -108,6 +108,59 @@ class _ScheduleVersionBar extends StatelessWidget {
     final vos = vm.variationOrders;
     final timelineStart = vm.project?.timelineStartDate;
 
+    final label = Text(
+      'Schedule version:',
+      style: theme.textTheme.labelMedium?.copyWith(
+        color: cs.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+
+    final dropdown = DropdownButtonHideUnderline(
+      child: DropdownButton<int>(
+        isDense: true,
+        isExpanded: true,
+        value: vm.selectedVersionKey,
+        items: [
+          const DropdownMenuItem<int>(
+            value: ScheduleViewModel.plannedVersionKey,
+            child: Text('Planned (W1, W2, …)', overflow: TextOverflow.ellipsis),
+          ),
+          if (timelineStart != null)
+            DropdownMenuItem<int>(
+              value: ScheduleViewModel.actualVersionKey,
+              child: Text(
+                'Actual timeline (${Formatters.date(timelineStart)})',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          for (var i = 0; i < vos.length; i++)
+            DropdownMenuItem<int>(
+              value: i,
+              child: Text(
+                vm.voVersionLabel(i),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        onChanged: vm.selectScheduleVersion,
+      ),
+    );
+
+    final actionButton = !vm.canEdit
+        ? null
+        : timelineStart == null
+        ? OutlinedButton.icon(
+            onPressed: vm.isBusy ? null : () => _pickStartDate(context),
+            icon: const Icon(Icons.play_arrow_rounded, size: 18),
+            label: const Text('Start timeline from date'),
+          )
+        : TextButton.icon(
+            onPressed: vm.isBusy ? null : () => _pickStartDate(context),
+            icon: const Icon(Icons.calendar_today_outlined, size: 16),
+            label: const Text('Change start date'),
+          );
+
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -118,72 +171,42 @@ class _ScheduleVersionBar extends StatelessWidget {
         borderRadius: AppRadii.mdAll,
         border: Border.all(color: cs.outlineVariant),
       ),
-      child: Row(
-        children: [
-          Icon(Icons.layers_outlined, size: 18, color: cs.onSurfaceVariant),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            'Schedule version:',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: cs.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<int>(
-                    isDense: true,
-                    isExpanded: true,
-                    value: vm.selectedVersionKey,
-                    items: [
-                      const DropdownMenuItem<int>(
-                        value: ScheduleViewModel.plannedVersionKey,
-                        child: Text('Planned (W1, W2, …)'),
-                      ),
-                      if (timelineStart != null)
-                        DropdownMenuItem<int>(
-                          value: ScheduleViewModel.actualVersionKey,
-                          child: Text(
-                            'Actual timeline (${Formatters.date(timelineStart)})',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      for (var i = 0; i < vos.length; i++)
-                        DropdownMenuItem<int>(
-                          value: i,
-                          child: Text(
-                            vm.voVersionLabel(i),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: vm.selectScheduleVersion,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 680) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                label,
+                const SizedBox(height: AppSpacing.xs),
+                dropdown,
+                if (actionButton != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Align(alignment: Alignment.centerLeft, child: actionButton),
+                ],
+              ],
+            );
+          }
+          return Row(
+            children: [
+              label,
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 340),
+                    child: dropdown,
                   ),
                 ),
               ),
-            ),
-          ),
-          if (vm.canEdit) ...[
-            const SizedBox(width: AppSpacing.md),
-            if (timelineStart == null)
-              FilledButton.tonalIcon(
-                onPressed: vm.isBusy ? null : () => _pickStartDate(context),
-                icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                label: const Text('Start timeline from date'),
-              )
-            else
-              TextButton.icon(
-                onPressed: vm.isBusy ? null : () => _pickStartDate(context),
-                icon: const Icon(Icons.calendar_today_outlined, size: 16),
-                label: const Text('Change start date'),
-              ),
-          ],
-        ],
+              if (actionButton != null) ...[
+                const SizedBox(width: AppSpacing.md),
+                actionButton,
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -205,6 +228,7 @@ class _VoVersionBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     final daysLabel = cumulativeDays > 0
         ? '+$cumulativeDays days'
         : cumulativeDays < 0
@@ -220,34 +244,21 @@ class _VoVersionBanner extends StatelessWidget {
         vertical: AppSpacing.sm + 2,
       ),
       decoration: BoxDecoration(
-        color: AppColors.primaryContainer.withValues(alpha: 0.35),
+        color: AppColors.surfaceSunken,
         borderRadius: AppRadii.mdAll,
-        border: Border.all(
-          color: AppColors.brandGold.withValues(alpha: 0.45),
-        ),
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: Wrap(
         spacing: AppSpacing.md,
         runSpacing: AppSpacing.xs,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.difference_outlined,
-                size: 16,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                '${vo.voNo} · ${vo.type.label}',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
+          Text(
+            '${vo.voNo} · ${vo.type.label}',
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
           ),
           Text(
             'Target end: ${Formatters.date(originalEnd)} → ${Formatters.date(revisedEnd)} ($daysLabel)$taskDates',

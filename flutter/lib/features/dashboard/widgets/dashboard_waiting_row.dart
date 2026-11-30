@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_radii.dart';
+import '../../../core/constants/app_text_styles.dart';
 import '../../../data/services/approval_inbox.dart';
 
 /// One kind of pending work on the dashboard, opening the inbox filtered to
@@ -30,40 +31,45 @@ class DashboardWaitingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return ListTile(
       onTap: onTap,
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: const BoxDecoration(
-          color: AppColors.primaryContainer,
-          borderRadius: AppRadii.mdAll,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+      leading: Icon(iconFor(kind), size: 18, color: cs.onSurfaceVariant),
+      title: Text(
+        kind.label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: cs.onSurface,
         ),
-        child: Icon(iconFor(kind), size: 19, color: AppColors.primary),
       ),
-      title: Text(kind.label),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-            decoration: const BoxDecoration(
-              color: AppColors.accentContainer,
-              borderRadius: AppRadii.pillAll,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSunken,
+              borderRadius: AppRadii.smAll,
+              border: Border.all(color: cs.outlineVariant),
             ),
             child: Text(
               '$count',
-              style: const TextStyle(
+              style: AppTextStyles.numeric.copyWith(
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
-                color: AppColors.warning,
+                color: cs.onSurface,
               ),
             ),
           ),
           const SizedBox(width: 4),
-          const Icon(
+          Icon(
             Icons.chevron_right_rounded,
-            color: AppColors.textDisabled,
+            size: 18,
+            color: cs.onSurfaceVariant,
           ),
         ],
       ),

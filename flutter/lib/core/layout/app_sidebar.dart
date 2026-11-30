@@ -442,58 +442,35 @@ class _SidebarBrandHeader extends StatelessWidget {
     return Container(
       height: AppTopBar.height,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [finish.raised.withValues(alpha: 0.95), finish.background],
-        ),
+        color: finish.background,
+        border: Border(bottom: BorderSide(color: finish.divider)),
       ),
-      child: Column(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: collapsed ? 8 : AppSpacing.sm + 2,
-              ),
-              child: collapsed
-                  ? Align(alignment: Alignment.center, child: interactiveBrand)
-                  : Row(
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: interactiveBrand,
-                          ),
-                        ),
-                        if (onCollapse != null) ...[
-                          const SizedBox(width: 6),
-                          _ChromeIconButton(
-                            key: const ValueKey('sidebar-collapse-btn'),
-                            tooltip: 'Collapse sidebar',
-                            icon: Icons.chevron_left_rounded,
-                            finish: finish,
-                            accent: accent,
-                            onPressed: onCollapse!,
-                          ),
-                        ],
-                      ],
-                    ),
-            ),
-          ),
-          // Architectural accent hairline anchoring the brand header.
-          Container(
-            height: 1.5,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  accent.primary.withValues(alpha: 0.65),
-                  finish.divider,
+      padding: EdgeInsets.symmetric(
+        horizontal: collapsed ? 8 : AppSpacing.sm + 2,
+      ),
+      child: collapsed
+          ? Align(alignment: Alignment.center, child: interactiveBrand)
+          : Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: interactiveBrand,
+                  ),
+                ),
+                if (onCollapse != null) ...[
+                  const SizedBox(width: 6),
+                  _ChromeIconButton(
+                    key: const ValueKey('sidebar-collapse-btn'),
+                    tooltip: 'Collapse sidebar',
+                    icon: Icons.chevron_left_rounded,
+                    finish: finish,
+                    accent: accent,
+                    onPressed: onCollapse!,
+                  ),
                 ],
-              ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

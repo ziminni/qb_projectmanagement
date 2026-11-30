@@ -28,28 +28,28 @@ class ProjectsWizardSteps extends StatelessWidget {
     final done = i < current;
     final active = i == current;
     return Container(
-      width: 32,
-      height: 32,
+      width: 28,
+      height: 28,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: done
             ? AppColors.primary
             : active
-            ? AppColors.primaryContainer
-            : AppColors.surfaceMuted,
+            ? AppColors.surface
+            : AppColors.surfaceSunken,
         border: Border.all(
           color: done || active ? AppColors.primary : AppColors.border,
-          width: active ? 2 : 1,
+          width: active ? 1.5 : 1,
         ),
       ),
       child: done
-          ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
+          ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
           : Text(
               '${i + 1}',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                fontSize: 13,
+                fontSize: 12.5,
                 color: active ? AppColors.primary : AppColors.textSecondary,
               ),
             ),
@@ -90,7 +90,10 @@ class ProjectsWizardSteps extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 borderRadius: AppRadii.mdAll,
-                color: i == current ? AppColors.primaryContainer : null,
+                color: i == current ? AppColors.surfaceSunken : null,
+                border: i == current
+                    ? Border.all(color: AppColors.border)
+                    : null,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

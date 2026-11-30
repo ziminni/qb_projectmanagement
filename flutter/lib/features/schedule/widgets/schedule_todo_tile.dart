@@ -61,7 +61,7 @@ class ScheduleTodoTile extends StatelessWidget {
                     : Icons.radio_button_unchecked,
                 size: 20,
                 color: todo.isVerified
-                    ? AppColors.success
+                    ? AppColors.textPrimary
                     : AppColors.textSecondary,
               ),
             ),
@@ -88,22 +88,21 @@ class ScheduleTodoTile extends StatelessWidget {
             const Flexible(
               child: AppStatusChip(
                 label: 'Verified',
-                icon: Icons.verified_outlined,
-                foreground: AppColors.success,
-                background: AppColors.successContainer,
+                foreground: AppColors.textPrimary,
+                background: AppColors.surfaceSunken,
               ),
             )
           else if (todo.isAwaitingVerification)
             onVerify != null
-                ? FilledButton.tonal(
+                ? OutlinedButton(
                     onPressed: enabled ? onVerify : null,
                     child: const Text('Verify'),
                   )
                 : const Flexible(
                     child: AppStatusChip(
                       label: 'Awaiting verification',
-                      foreground: AppColors.warning,
-                      background: AppColors.warningContainer,
+                      foreground: AppColors.textSecondary,
+                      background: AppColors.surfaceSunken,
                     ),
                   ),
           if (hasMenu)

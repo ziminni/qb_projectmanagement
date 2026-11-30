@@ -43,9 +43,10 @@ class ProjectsBudgetSummary extends StatelessWidget {
     );
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceMuted,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSunken,
         borderRadius: AppRadii.lgAll,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -20,7 +20,6 @@ class DailyReportsReportTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       onTap: onTap,
-      leading: const Icon(Icons.edit_note_outlined),
       title: Text(Formatters.date(report.reportDate)),
       subtitle: Text([?projectLabel, report.weather.label].join(' · ')),
       trailing: DailyReportsStatusChip(status: report.status),

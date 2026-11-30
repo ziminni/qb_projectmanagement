@@ -7,11 +7,11 @@ abstract final class AppCardTheme {
   static const light = CardThemeData(
     color: AppColors.cardBackground,
     surfaceTintColor: Colors.transparent,
-    shadowColor: Color(0x2A050505),
+    shadowColor: Colors.transparent,
     elevation: 0,
     margin: EdgeInsets.zero,
     shape: RoundedRectangleBorder(
-      borderRadius: AppRadii.lgAll,
+      borderRadius: AppRadii.mdAll,
       side: BorderSide(color: AppColors.border),
     ),
   );

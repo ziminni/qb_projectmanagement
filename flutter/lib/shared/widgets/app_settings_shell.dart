@@ -40,10 +40,8 @@ class AppSettingsShell extends StatelessWidget {
   final String? currentSlug;
   final ValueChanged<AppSettingsTab> onSelect;
 
-  AppSettingsTab get _current => tabs.firstWhere(
-    (t) => t.slug == currentSlug,
-    orElse: () => tabs.first,
-  );
+  AppSettingsTab get _current =>
+      tabs.firstWhere((t) => t.slug == currentSlug, orElse: () => tabs.first);
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +81,11 @@ class AppSettingsShell extends StatelessWidget {
             children: [
               SizedBox(
                 width: 248,
-                child: _SideTabs(tabs: tabs, current: current, onSelect: onSelect),
+                child: _SideTabs(
+                  tabs: tabs,
+                  current: current,
+                  onSelect: onSelect,
+                ),
               ),
               const SizedBox(width: AppSpacing.xxl),
               Expanded(child: content),
@@ -138,7 +140,11 @@ class _SideTabs extends StatelessWidget {
         );
       }
       children.add(
-        _SideTab(tab: s, selected: s.slug == current.slug, onTap: () => onSelect(s)),
+        _SideTab(
+          tab: s,
+          selected: s.slug == current.slug,
+          onTap: () => onSelect(s),
+        ),
       );
     }
     return Column(

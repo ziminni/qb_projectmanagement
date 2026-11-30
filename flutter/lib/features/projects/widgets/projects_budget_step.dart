@@ -128,38 +128,29 @@ class ProjectsBudgetStep extends StatelessWidget {
         if (barChartPreview != null && barChartPreview!.items.isNotEmpty)
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: const BoxDecoration(
-              color: AppColors.primaryContainer,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSunken,
               borderRadius: AppRadii.mdAll,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.table_chart_outlined,
-                  color: AppColors.primary,
+                Text(
+                  '${barChartPreview!.items.length} Items of Work ready from Bar Chart'
+                  '${barChartPreview!.sheet != null ? ' (${barChartPreview!.sheet})' : ''}',
+                  style: textTheme.titleSmall,
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${barChartPreview!.items.length} Items of Work ready from Bar Chart'
-                        '${barChartPreview!.sheet != null ? ' (${barChartPreview!.sheet})' : ''}',
-                        style: textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        barChartPreview!.totalBudget != null
-                            ? 'Total planned cost ${Formatters.peso(barChartPreview!.totalBudget!)} '
-                                  'was auto-filled into Contract amount above (editable). '
-                                  'All items and their Gantt bars will be created automatically.'
-                            : 'All items and their Gantt bars will be created automatically.',
-                        style: textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 2),
+                Text(
+                  barChartPreview!.totalBudget != null
+                      ? 'Total planned cost ${Formatters.peso(barChartPreview!.totalBudget!)} '
+                            'was auto-filled into Contract amount above (editable). '
+                            'All items and their Gantt bars will be created automatically.'
+                      : 'All items and their Gantt bars will be created automatically.',
+                  style: textTheme.bodySmall,
                 ),
               ],
             ),
@@ -167,9 +158,12 @@ class ProjectsBudgetStep extends StatelessWidget {
         else if (cats == null)
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceMuted,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSunken,
               borderRadius: AppRadii.mdAll,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: Text(
               'Category budgets are managed on the project\'s Categories and '
@@ -189,51 +183,65 @@ class ProjectsBudgetStep extends StatelessWidget {
           for (final (i, d) in cats.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: TextFormField(
-                      controller: d.name,
-                      decoration: InputDecoration(
-                        labelText: 'Category ${i + 1}',
-                      ),
-                      onChanged: (_) => onChanged(),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Name the category.'
-                          : null,
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final nameField = TextFormField(
+                    controller: d.name,
+                    decoration: InputDecoration(labelText: 'Category ${i + 1}'),
+                    onChanged: (_) => onChanged(),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Name the category.'
+                        : null,
+                  );
+                  final budgetField = TextFormField(
+                    controller: d.amount,
+                    decoration: const InputDecoration(
+                      labelText: 'Budget',
+                      prefixText: '₱ ',
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    flex: 2,
-                    child: TextFormField(
-                      controller: d.amount,
-                      decoration: const InputDecoration(
-                        labelText: 'Budget',
-                        prefixText: '₱ ',
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      onChanged: (_) => onChanged(),
-                      validator: (v) {
-                        final a = InputParsers.amount(v);
-                        if (v != null && v.trim().isNotEmpty && a == null) {
-                          return 'Enter an amount.';
-                        }
-                        return (a ?? 0) < 0 ? 'Cannot be negative.' : null;
-                      },
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
-                  ),
-                  IconButton(
+                    onChanged: (_) => onChanged(),
+                    validator: (v) {
+                      final a = InputParsers.amount(v);
+                      if (v != null && v.trim().isNotEmpty && a == null) {
+                        return 'Enter an amount.';
+                      }
+                      return (a ?? 0) < 0 ? 'Cannot be negative.' : null;
+                    },
+                  );
+                  final removeBtn = IconButton(
                     tooltip: 'Remove category',
                     padding: const EdgeInsets.only(top: 12),
                     onPressed: () => onRemoveCategory(i),
                     icon: const Icon(Icons.delete_outline_rounded),
-                  ),
-                ],
+                  );
+                  if (c.maxWidth < 440) {
+                    return Column(
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: nameField),
+                            removeBtn,
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        budgetField,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: nameField),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(flex: 2, child: budgetField),
+                      removeBtn,
+                    ],
+                  );
+                },
               ),
             ),
           Wrap(

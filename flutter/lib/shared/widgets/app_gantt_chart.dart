@@ -177,8 +177,6 @@ class _AppGanttChartState extends State<AppGanttChart> {
       );
     }
 
-    final narrow = MediaQuery.sizeOf(context).width < 600;
-    final labelWidth = narrow ? 140.0 : 240.0;
     final timelineWidth = _x(_rangeEnd) + _dayWidth;
 
     final labels = <Widget>[];
@@ -200,117 +198,130 @@ class _AppGanttChartState extends State<AppGanttChart> {
       }
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 600;
+        final labelWidth = narrow ? 132.0 : 240.0;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SegmentedButton<double>(
-              showSelectedIcon: false,
-              segments: [
-                for (final e in _zoomLevels.entries)
-                  ButtonSegment(value: e.value, label: Text(e.key)),
-              ],
-              selected: {_dayWidth},
-              onSelectionChanged: (s) => _setZoom(s.first),
-            ),
-            if (!widget.relativeMode)
-              TextButton.icon(
-                onPressed: _jumpToToday,
-                icon: const Icon(Icons.today, size: 18),
-                label: const Text('Jump to today'),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        _legend(context),
-        const SizedBox(height: AppSpacing.md),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: labelWidth,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      height: _headerHeight,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                      ),
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Item of work',
-                              style: Theme.of(context).textTheme.labelSmall,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Text(
-                            'Weight',
-                            style: Theme.of(context).textTheme.labelSmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    ...labels,
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SegmentedButton<double>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final e in _zoomLevels.entries)
+                      ButtonSegment(value: e.value, label: Text(e.key)),
                   ],
+                  selected: {_dayWidth},
+                  onSelectionChanged: (s) => _setZoom(s.first),
                 ),
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(
-                child: Scrollbar(
-                  controller: _scroll,
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    scrollDirection: Axis.horizontal,
-                    child: SizedBox(
-                      width: timelineWidth,
-                      child: Stack(
-                        children: [
-                          ...(widget.relativeMode
-                              ? _relativeGridLines()
-                              : _monthLines()),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                if (!widget.relativeMode)
+                  TextButton.icon(
+                    onPressed: _jumpToToday,
+                    icon: const Icon(Icons.today, size: 18),
+                    label: const Text('Jump to today'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _legend(context),
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: labelWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          height: _headerHeight,
+                          color: AppColors.surfaceSunken,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                          ),
+                          alignment: Alignment.centerLeft,
+                          child: Row(
                             children: [
-                              widget.relativeMode
-                                  ? _relativeHeader(context)
-                                  : _monthHeader(context),
-                              const Divider(height: 1),
-                              ...bars,
+                              Expanded(
+                                child: Text(
+                                  'Item of work',
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text(
+                                'Weight',
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
                             ],
                           ),
-                          if (!widget.relativeMode &&
-                              !_today.isBefore(_rangeStart) &&
-                              !_today.isAfter(_rangeEnd))
-                            Positioned(
-                              left: _x(_today) + _dayWidth / 2 - 1,
-                              top: 0,
-                              bottom: 0,
-                              child: Container(
-                                width: 2,
-                                color: AppColors.plannedMarker,
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        ...labels,
+                      ],
+                    ),
+                  ),
+                  const VerticalDivider(width: 1, color: AppColors.border),
+                  Expanded(
+                    child: Scrollbar(
+                      controller: _scroll,
+                      child: SingleChildScrollView(
+                        controller: _scroll,
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: timelineWidth,
+                          child: Stack(
+                            children: [
+                              ...(widget.relativeMode
+                                  ? _relativeGridLines()
+                                  : _monthLines()),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Container(
+                                    color: AppColors.surfaceSunken,
+                                    child: widget.relativeMode
+                                        ? _relativeHeader(context)
+                                        : _monthHeader(context),
+                                  ),
+                                  const Divider(
+                                    height: 1,
+                                    color: AppColors.border,
+                                  ),
+                                  ...bars,
+                                ],
                               ),
-                            ),
-                        ],
+                              if (!widget.relativeMode &&
+                                  !_today.isBefore(_rangeStart) &&
+                                  !_today.isAfter(_rangeEnd))
+                                Positioned(
+                                  left: _x(_today) + _dayWidth / 2 - 1,
+                                  top: 0,
+                                  bottom: 0,
+                                  child: Container(
+                                    width: 2,
+                                    color: AppColors.plannedMarker,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -453,7 +464,7 @@ class _AppGanttChartState extends State<AppGanttChart> {
     final textTheme = Theme.of(context).textTheme;
     return Container(
       height: _rowHeight,
-      color: AppColors.surfaceMuted,
+      color: AppColors.surfaceSunken,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       alignment: Alignment.centerLeft,
       child: Row(
@@ -513,7 +524,7 @@ class _AppGanttChartState extends State<AppGanttChart> {
     final end = c.endDate;
     return Container(
       height: _rowHeight,
-      color: AppColors.surfaceMuted.withValues(alpha: 0.6),
+      color: AppColors.surfaceSunken,
       child: start == null || end == null
           ? null
           : Stack(
@@ -525,16 +536,19 @@ class _AppGanttChartState extends State<AppGanttChart> {
                   height: 16,
                   child: Tooltip(
                     message: _barTooltip(c, start, end),
-                    child: ClipRRect(
-                      borderRadius: AppRadii.smAll,
-                      child: Stack(
-                        children: [
-                          Container(color: AppColors.primaryContainer),
-                          FractionallySizedBox(
-                            widthFactor: c.progress,
-                            child: Container(color: AppColors.primary),
-                          ),
-                        ],
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceMuted,
+                        borderRadius: AppRadii.smAll,
+                        border: Border.all(color: AppColors.borderStrong),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: c.progress,
+                          child: Container(color: AppColors.primary),
+                        ),
                       ),
                     ),
                   ),
@@ -546,10 +560,10 @@ class _AppGanttChartState extends State<AppGanttChart> {
 
   Widget _todoBar(Todo t) {
     final (fill, border) = t.isVerified
-        ? (AppColors.success, AppColors.success)
+        ? (AppColors.textPrimary, AppColors.textPrimary)
         : t.isDone
-        ? (AppColors.progressPending, AppColors.info)
-        : (AppColors.surface, AppColors.textDisabled);
+        ? (AppColors.surfaceMuted, AppColors.plannedMarker)
+        : (AppColors.surface, AppColors.borderStrong);
     final status = t.isVerified
         ? 'Verified'
         : t.isDone
@@ -583,17 +597,14 @@ class _AppGanttChartState extends State<AppGanttChart> {
   }
 
   (Color, Color) _voColors(VariationOrderType type) => switch (type) {
-    VariationOrderType.additive => (
-      const Color(0xFFD1FAE5),
-      const Color(0xFF059669),
-    ),
+    VariationOrderType.additive => (AppColors.primary, AppColors.textPrimary),
     VariationOrderType.change => (
-      const Color(0xFFE0E7FF),
-      const Color(0xFF4F46E5),
+      AppColors.surfaceMuted,
+      AppColors.textSecondary,
     ),
     VariationOrderType.deductive => (
-      const Color(0xFFFEE2E2),
-      const Color(0xFFDC2626),
+      AppColors.surfaceSunken,
+      AppColors.plannedMarker,
     ),
   };
 
@@ -607,7 +618,7 @@ class _AppGanttChartState extends State<AppGanttChart> {
         : '0d';
     return Container(
       height: _rowHeight,
-      color: AppColors.primaryContainer.withValues(alpha: 0.45),
+      color: AppColors.surfaceSunken,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       alignment: Alignment.centerLeft,
       child: Row(
@@ -623,7 +634,7 @@ class _AppGanttChartState extends State<AppGanttChart> {
             daysText,
             style: textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: AppColors.textPrimary,
             ),
           ),
         ],
@@ -641,7 +652,7 @@ class _AppGanttChartState extends State<AppGanttChart> {
     }
     return Container(
       height: _rowHeight,
-      color: AppColors.primaryContainer.withValues(alpha: 0.25),
+      color: AppColors.surfaceSunken,
       child: start == null || end == null
           ? null
           : Stack(
@@ -656,8 +667,8 @@ class _AppGanttChartState extends State<AppGanttChart> {
                         'Variation orders (${vos.length})\n'
                         '${Formatters.dateRange(start, end)}',
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.brandGold.withValues(alpha: 0.85),
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
                         borderRadius: AppRadii.smAll,
                       ),
                     ),
@@ -771,28 +782,24 @@ class _AppGanttChartState extends State<AppGanttChart> {
       runSpacing: AppSpacing.sm,
       children: [
         swatch(AppColors.primary, AppColors.primary, 'Category % complete'),
-        swatch(AppColors.success, AppColors.success, 'Verified'),
+        swatch(AppColors.textPrimary, AppColors.textPrimary, 'Verified'),
         swatch(
-          AppColors.progressPending,
-          AppColors.info,
+          AppColors.surfaceMuted,
+          AppColors.plannedMarker,
           'Awaiting verification',
         ),
-        swatch(AppColors.surface, AppColors.textDisabled, 'Not done'),
+        swatch(AppColors.surface, AppColors.borderStrong, 'Not done'),
         swatch(AppColors.plannedMarker, AppColors.plannedMarker, 'Today'),
         if (widget.variationOrders.isNotEmpty) ...[
+          swatch(AppColors.primary, AppColors.textPrimary, 'VO · Added work'),
           swatch(
-            const Color(0xFFD1FAE5),
-            const Color(0xFF059669),
-            'VO · Added work',
-          ),
-          swatch(
-            const Color(0xFFE0E7FF),
-            const Color(0xFF4F46E5),
+            AppColors.surfaceMuted,
+            AppColors.textSecondary,
             'VO · Design change',
           ),
           swatch(
-            const Color(0xFFFEE2E2),
-            const Color(0xFFDC2626),
+            AppColors.surfaceSunken,
+            AppColors.plannedMarker,
             'VO · Removed work',
           ),
         ],

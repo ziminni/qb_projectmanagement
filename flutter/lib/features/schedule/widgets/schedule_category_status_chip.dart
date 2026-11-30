@@ -14,12 +14,15 @@ class ScheduleCategoryStatusChip extends StatelessWidget {
     final (fg, bg) = switch (status) {
       CategoryStatus.notStarted => (
         AppColors.textSecondary,
-        AppColors.surfaceMuted,
+        AppColors.surfaceSunken,
       ),
-      CategoryStatus.inProgress => (AppColors.info, AppColors.infoContainer),
+      CategoryStatus.inProgress => (
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
+      ),
       CategoryStatus.completed => (
-        AppColors.success,
-        AppColors.successContainer,
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
       ),
     };
     return AppStatusChip(label: status.label, foreground: fg, background: bg);

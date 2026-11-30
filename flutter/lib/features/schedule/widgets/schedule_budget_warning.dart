@@ -11,22 +11,15 @@ class ScheduleBudgetWarning extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.warningContainer,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSunken,
         borderRadius: AppRadii.mdAll,
+        border: Border.all(color: cs.outlineVariant),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.info_outline, color: AppColors.warning, size: 20),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
-          ),
-        ],
-      ),
+      child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
     );
   }
 }

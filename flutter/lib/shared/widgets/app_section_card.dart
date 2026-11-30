@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_radii.dart';
 import '../../core/constants/app_spacing.dart';
 
-/// Card with a title row, optional icon and trailing action. A divider
-/// separates the header from bodies that run edge to edge (zero padding).
+/// Monochrome section card: clean typographic header, optional trailing
+/// control, and 1px hairline border — no decorative colored icon boxes.
 class AppSectionCard extends StatelessWidget {
   const AppSectionCard({
     super.key,
@@ -17,9 +16,9 @@ class AppSectionCard extends StatelessWidget {
   });
 
   final String title;
-
-  /// One line of guidance under the title.
   final String? subtitle;
+
+  /// Accepted for API compatibility; omitted visually to strip icon clutter.
   final IconData? icon;
   final Widget child;
   final Widget? trailing;
@@ -27,10 +26,7 @@ class AppSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final textTheme = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final textTheme = Theme.of(context).textTheme;
     final flush = padding == EdgeInsets.zero;
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -38,52 +34,51 @@ class AppSectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(
+            padding: const EdgeInsets.fromLTRB(
               20,
               AppSpacing.lg,
+              AppSpacing.lg,
               AppSpacing.md,
-              flush ? AppSpacing.md : AppSpacing.md,
             ),
-            child: Row(
-              children: [
-                if (icon != null) ...[
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: cs.primary.withValues(alpha: isDark ? 0.22 : 0.14),
-                      borderRadius: AppRadii.smAll,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final headerText = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    child: Icon(
-                      icon,
-                      size: 18,
-                      color: isDark ? cs.secondary : cs.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                ],
-                Expanded(
-                  child: Column(
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(subtitle!, style: textTheme.bodySmall),
+                    ],
+                  ],
+                );
+                if (trailing == null) return headerText;
+                if (constraints.maxWidth < 420) {
+                  return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(subtitle!, style: textTheme.bodySmall),
-                      ],
+                      headerText,
+                      const SizedBox(height: AppSpacing.sm),
+                      trailing!,
                     ],
-                  ),
-                ),
-                ?trailing,
-              ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: headerText),
+                    const SizedBox(width: AppSpacing.md),
+                    trailing!,
+                  ],
+                );
+              },
             ),
           ),
-          if (flush) const Divider(),
+          if (flush) const Divider(height: 1),
           Padding(padding: padding, child: child),
         ],
       ),

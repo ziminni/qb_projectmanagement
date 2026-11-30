@@ -63,116 +63,133 @@ class ProcurementLineEditor extends StatelessWidget {
             suggestions: suggestions,
             onChanged: onChanged,
           );
-    final numbers = [
-      Expanded(
-        child: TextFormField(
-          initialValue: InputParsers.amountText(line.quantity),
-          decoration: const InputDecoration(labelText: 'Qty'),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          validator: (v) =>
-              ProcurementRules.validateQuantity(InputParsers.amount(v)),
-          onChanged: (v) {
-            line.quantity = InputParsers.amount(v) ?? 0;
-            onChanged();
-          },
+    Widget qtyField() => TextFormField(
+      initialValue: InputParsers.amountText(line.quantity),
+      decoration: const InputDecoration(labelText: 'Qty'),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: (v) =>
+          ProcurementRules.validateQuantity(InputParsers.amount(v)),
+      onChanged: (v) {
+        line.quantity = InputParsers.amount(v) ?? 0;
+        onChanged();
+      },
+    );
+
+    Widget? unitField() {
+      if (!showUnit) return null;
+      if (unitChoices.isNotEmpty && !fixedName) {
+        return _UnitDropdown(
+          key: ValueKey('unit-${line.materialId}-${line.unit}'),
+          line: line,
+          choices: unitChoices,
+          onChanged: onChanged,
+        );
+      }
+      if (fixedName) {
+        return InputDecorator(
+          decoration: const InputDecoration(labelText: 'Unit'),
+          child: Text(line.unit, overflow: TextOverflow.ellipsis),
+        );
+      }
+      return TextFormField(
+        key: ValueKey('unit-${line.materialId}'),
+        initialValue: line.unit,
+        decoration: const InputDecoration(
+          labelText: 'Unit',
+          hintText: 'bag, pc, cu.m',
         ),
-      ),
-      if (showUnit) ...[
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: unitChoices.isNotEmpty && !fixedName
-              ? _UnitDropdown(
-                  key: ValueKey('unit-${line.materialId}-${line.unit}'),
-                  line: line,
-                  choices: unitChoices,
-                  onChanged: onChanged,
-                )
-              : fixedName
-              ? InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Unit'),
-                  child: Text(line.unit),
-                )
-              : TextFormField(
-                  key: ValueKey('unit-${line.materialId}'),
-                  initialValue: line.unit,
-                  decoration: const InputDecoration(
-                    labelText: 'Unit',
-                    hintText: 'bag, pc, cu.m',
-                  ),
-                  onChanged: (v) => line.unit = v,
-                ),
-        ),
-      ],
-      if (showPrice && lockPrice) ...[
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: InputDecorator(
-            decoration: const InputDecoration(
-              labelText: 'Store price',
-              suffixIcon: Tooltip(
-                message: 'Set by the store. It cannot be changed here.',
-                child: Icon(Icons.lock_outline, size: 18),
-              ),
-            ),
-            child: Text(
-              line.priceHidden
-                  ? 'Unavailable'
-                  : Formatters.peso(line.unitPrice),
+        onChanged: (v) => line.unit = v,
+      );
+    }
+
+    Widget? priceField() {
+      if (!showPrice) return null;
+      if (lockPrice) {
+        return InputDecorator(
+          decoration: const InputDecoration(
+            labelText: 'Store price',
+            suffixIcon: Tooltip(
+              message: 'Set by the store. It cannot be changed here.',
+              child: Icon(Icons.lock_outline, size: 18),
             ),
           ),
-        ),
-      ] else if (showPrice) ...[
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: TextFormField(
-            initialValue: line.priceHidden
-                ? ''
-                : InputParsers.amountText(line.unitPrice),
-            decoration: const InputDecoration(
-              labelText: 'Unit price',
-              prefixText: '₱',
-            ),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            validator: (v) =>
-                ProcurementRules.validateUnitPrice(InputParsers.amount(v)),
-            onChanged: (v) {
-              line.unitPrice = InputParsers.amount(v) ?? 0;
-              onChanged();
-            },
+          child: Text(
+            line.priceHidden ? 'Unavailable' : Formatters.peso(line.unitPrice),
+            overflow: TextOverflow.ellipsis,
           ),
+        );
+      }
+      return TextFormField(
+        initialValue: line.priceHidden
+            ? ''
+            : InputParsers.amountText(line.unitPrice),
+        decoration: const InputDecoration(
+          labelText: 'Unit price',
+          prefixText: '₱',
         ),
-      ],
-    ];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        validator: (v) =>
+            ProcurementRules.validateUnitPrice(InputParsers.amount(v)),
+        onChanged: (v) {
+          line.unitPrice = InputParsers.amount(v) ?? 0;
+          onChanged();
+        },
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final unit = unitField();
+        final price = priceField();
+        final stackPrice = showPrice && showUnit && constraints.maxWidth < 400;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: name),
-              IconButton(
-                tooltip: 'Remove',
-                icon: const Icon(Icons.remove_circle_outline),
-                onPressed: onRemove,
+              Row(
+                children: [
+                  Expanded(child: name),
+                  IconButton(
+                    tooltip: 'Remove',
+                    icon: const Icon(Icons.remove_circle_outline),
+                    onPressed: onRemove,
+                  ),
+                ],
               ),
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  Expanded(child: qtyField()),
+                  if (unit != null) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: unit),
+                  ],
+                  if (price != null && !stackPrice) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: price),
+                  ],
+                ],
+              ),
+              if (price != null && stackPrice) ...[
+                const SizedBox(height: AppSpacing.xs),
+                price,
+              ],
+              if (showPrice && line.amount > 0)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(
+                      Formatters.peso(line.amount),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(children: numbers),
-          if (showPrice && line.amount > 0)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(
-                  Formatters.peso(line.amount),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -225,7 +242,11 @@ class _UnitDropdown extends StatelessWidget {
       isExpanded: true,
       decoration: const InputDecoration(labelText: 'Unit'),
       items: [
-        for (final u in options) DropdownMenuItem(value: u, child: Text(u)),
+        for (final u in options)
+          DropdownMenuItem(
+            value: u,
+            child: Text(u, overflow: TextOverflow.ellipsis),
+          ),
       ],
       validator: (v) =>
           (v == null || v.trim().isEmpty) ? 'Choose a unit.' : null,

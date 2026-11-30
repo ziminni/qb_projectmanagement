@@ -90,28 +90,24 @@ class _ProjectsLocationStepState extends State<ProjectsLocationStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: widget.location,
-                decoration: const InputDecoration(
-                  labelText: 'Location',
-                  hintText: 'Barangay, city, province',
-                  prefixIcon: Icon(Icons.place_outlined),
-                ),
-                textInputAction: TextInputAction.search,
-                onFieldSubmitted: (_) => _searchLocation(),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Enter the location.'
-                    : null,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final field = TextFormField(
+              controller: widget.location,
+              decoration: const InputDecoration(
+                labelText: 'Location',
+                hintText: 'Barangay, city, province',
+                prefixIcon: Icon(Icons.place_outlined),
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            SizedBox(
-              height: 52,
-              child: FilledButton.tonalIcon(
+              textInputAction: TextInputAction.search,
+              onFieldSubmitted: (_) => _searchLocation(),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Enter the location.'
+                  : null,
+            );
+            final findBtn = SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
                 onPressed: _searching ? null : _searchLocation,
                 icon: _searching
                     ? const SizedBox.square(
@@ -121,8 +117,26 @@ class _ProjectsLocationStepState extends State<ProjectsLocationStep> {
                     : const Icon(Icons.search_rounded, size: 18),
                 label: const Text('Find on map'),
               ),
-            ),
-          ],
+            );
+            if (constraints.maxWidth < 440) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  field,
+                  const SizedBox(height: AppSpacing.sm),
+                  Align(alignment: Alignment.centerLeft, child: findBtn),
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: field),
+                const SizedBox(width: AppSpacing.sm),
+                findBtn,
+              ],
+            );
+          },
         ),
         if (_suggestions.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.sm),
@@ -140,10 +154,7 @@ class _ProjectsLocationStepState extends State<ProjectsLocationStep> {
                   if (i > 0) const Divider(height: 1),
                   ListTile(
                     dense: true,
-                    leading: const Icon(
-                      Icons.location_on_outlined,
-                      size: 18,
-                    ),
+                    leading: const Icon(Icons.location_on_outlined, size: 18),
                     title: Text(
                       s.displayName,
                       maxLines: 2,
@@ -170,14 +181,13 @@ class _ProjectsLocationStepState extends State<ProjectsLocationStep> {
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
-          decoration: const BoxDecoration(
-            color: AppColors.infoContainer,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSunken,
             borderRadius: AppRadii.mdAll,
+            border: Border.all(color: cs.outlineVariant),
           ),
           child: Row(
             children: [
-              const Icon(Icons.touch_app_outlined, color: AppColors.info),
-              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   _resolvingPin
@@ -188,7 +198,9 @@ class _ProjectsLocationStepState extends State<ProjectsLocationStep> {
                       : 'Pinned at ${widget.pin!.latitude.toStringAsFixed(5)}, '
                             '${widget.pin!.longitude.toStringAsFixed(5)}. '
                             'Click elsewhere to move it.',
-                  style: textTheme.bodyMedium?.copyWith(color: AppColors.info),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               if (widget.pin != null)

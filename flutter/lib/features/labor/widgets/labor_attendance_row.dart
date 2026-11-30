@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/utils/input_parsers.dart';
 import '../../../data/models/attendance.dart';
@@ -25,20 +24,6 @@ class LaborAttendanceRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final uiStatus = row.uiStatus;
     final isPresent = uiStatus == AttendanceStatus.present;
-    final (fg, bg) = switch (uiStatus) {
-      AttendanceStatus.present => (
-        AppColors.success,
-        AppColors.successContainer,
-      ),
-      AttendanceStatus.absent => (AppColors.error, AppColors.errorContainer),
-      _ => (AppColors.textSecondary, AppColors.surfaceMuted),
-    };
-    final initials = row.worker.fullName
-        .split(' ')
-        .where((p) => p.isNotEmpty)
-        .take(2)
-        .map((p) => p[0])
-        .join();
 
     final subtitleText = switch (uiStatus) {
       null => '${row.worker.trade} · not marked yet',
@@ -57,15 +42,6 @@ class LaborAttendanceRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: bg,
-                child: Text(
-                  initials,
-                  style: textTheme.labelLarge?.copyWith(color: fg),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +59,7 @@ class LaborAttendanceRow extends StatelessWidget {
               if (isPresent) ...[
                 const SizedBox(width: AppSpacing.sm),
                 SizedBox(
-                  width: 112,
+                  width: 108,
                   child: TextFormField(
                     key: ValueKey('hours-${row.worker.id}-$isPresent'),
                     initialValue: InputParsers.amountText(row.hoursWorked),

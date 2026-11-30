@@ -86,7 +86,8 @@ class ScheduleViewModel extends ChangeNotifier with ActionRunner {
   /// always in `Planned` view, and also in VO views before an actual start
   /// date has been set.
   bool get isGanttRelativeMode =>
-      isRelativePlannedView || (!hasActualTimeline && selectedVariationOrder != null);
+      isRelativePlannedView ||
+      (!hasActualTimeline && selectedVariationOrder != null);
 
   DateTime get effectiveProjectStart =>
       _project!.timelineStartDate ?? _project!.startDate;
@@ -239,9 +240,7 @@ class ScheduleViewModel extends ChangeNotifier with ActionRunner {
       try {
         final vos = await _billing.getVariationOrders(projectIds: [projectId]);
         _variationOrders =
-            vos
-                .where((v) => v.status != VariationOrderStatus.rejected)
-                .toList()
+            vos.where((v) => v.status != VariationOrderStatus.rejected).toList()
               ..sort((a, b) => a.id.compareTo(b.id));
         if (_selectedVersionKey >= 0 &&
             _selectedVersionKey >= _variationOrders.length) {

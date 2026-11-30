@@ -162,7 +162,7 @@ class PayrollPeriodDetailPage extends StatelessWidget {
                         icon: const Icon(Icons.payments_outlined, size: 18),
                         label: const Text('Process payroll'),
                       ),
-                    AppPdfButton(build: vm.pdfReport, label: 'Export payroll'),
+                    AppPdfButton(build: vm.pdfReport),
                   ],
                 ),
               ],
@@ -171,7 +171,9 @@ class PayrollPeriodDetailPage extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 vm.verifyBlocker!,
-                style: textTheme.bodySmall?.copyWith(color: AppColors.warning),
+                style: textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),
@@ -182,6 +184,13 @@ class PayrollPeriodDetailPage extends StatelessWidget {
               totalDays: totalDays,
               totalCashAdvance: vm.totalCashAdvance,
               totalNet: vm.totalNet,
+              // An unnoticed warning is useless: the notice belongs here under
+              // Totals, not buried below the pay table.
+              notice: vm.basicPayroll
+                  ? 'Basic payroll: the server has no statutory contribution '
+                        'table configured, so SSS, PhilHealth and Pag-IBIG are '
+                        'not deducted on this period.'
+                  : null,
             ),
             const SizedBox(height: AppSpacing.lg),
             AppSectionCard(
@@ -233,12 +242,17 @@ class _PayrollTotalsStrip extends StatelessWidget {
     required this.totalDays,
     required this.totalCashAdvance,
     required this.totalNet,
+    this.notice,
   });
 
   final int workerCount;
   final double totalDays;
   final double totalCashAdvance;
   final double totalNet;
+
+  /// Shown directly under the figures when the payroll policy needs calling
+  /// out (e.g. statutory contributions are not configured server-side).
+  final String? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -253,16 +267,15 @@ class _PayrollTotalsStrip extends StatelessWidget {
         label: 'Cash advances',
         value: Formatters.peso(totalCashAdvance),
         detail: totalCashAdvance > 0 ? 'Deducted from pay' : 'No cash advances',
-        accent: totalCashAdvance > 0 ? AppColors.warning : null,
       ),
       _TotalCell(
         label: 'Net pay',
         value: Formatters.peso(totalNet),
         detail: 'Total payable for period',
-        accent: AppColors.success,
       ),
     ];
 
+    final textTheme = Theme.of(context).textTheme;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -270,34 +283,61 @@ class _PayrollTotalsStrip extends StatelessWidget {
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth >= 720) {
-              return IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Totals',
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >= 720) {
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, item) in items.indexed) ...[
+                          if (i > 0)
+                            VerticalDivider(
+                              width: AppSpacing.xl,
+                              thickness: 1,
+                              color: scheme.outlineVariant,
+                            ),
+                          Expanded(child: item),
+                        ],
+                      ],
+                    ),
+                  );
+                }
+                final cellWidth = constraints.maxWidth >= 420
+                    ? (constraints.maxWidth - AppSpacing.xl) / 2
+                    : constraints.maxWidth;
+                return Wrap(
+                  spacing: AppSpacing.xl,
+                  runSpacing: AppSpacing.md,
                   children: [
-                    for (final (i, item) in items.indexed) ...[
-                      if (i > 0)
-                        VerticalDivider(
-                          width: AppSpacing.xl,
-                          thickness: 1,
-                          color: scheme.outlineVariant,
-                        ),
-                      Expanded(child: item),
-                    ],
+                    for (final item in items)
+                      SizedBox(width: cellWidth, child: item),
                   ],
+                );
+              },
+            ),
+            if (notice != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              const Divider(height: 1),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                notice!,
+                style: textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
                 ),
-              );
-            }
-            return Wrap(
-              spacing: AppSpacing.xl,
-              runSpacing: AppSpacing.md,
-              children: [
-                for (final item in items) SizedBox(width: 180, child: item),
-              ],
-            );
-          },
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -305,17 +345,11 @@ class _PayrollTotalsStrip extends StatelessWidget {
 }
 
 class _TotalCell extends StatelessWidget {
-  const _TotalCell({
-    required this.label,
-    required this.value,
-    this.detail,
-    this.accent,
-  });
+  const _TotalCell({required this.label, required this.value, this.detail});
 
   final String label;
   final String value;
   final String? detail;
-  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
@@ -340,10 +374,7 @@ class _TotalCell extends StatelessWidget {
             value,
             style: textTheme.titleLarge
                 ?.merge(AppTextStyles.numeric)
-                .copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: accent ?? scheme.onSurface,
-                ),
+                .copyWith(fontWeight: FontWeight.w700, color: scheme.onSurface),
           ),
         ),
         if (detail != null) ...[

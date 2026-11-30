@@ -94,52 +94,58 @@ class _ReportsDashboardBodyState extends State<_ReportsDashboardBody> {
     }
 
     const gap = SizedBox(height: AppSpacing.lg);
-    final wide = MediaQuery.sizeOf(context).width >= AppSpacing.wideBreakpoint;
-    final horizontalPad = wide ? AppSpacing.xl : AppSpacing.lg;
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        horizontalPad,
-        AppSpacing.lg,
-        horizontalPad,
-        AppSpacing.xxl,
-      ),
-      children: [
-        _ControlHeaderCard(
-          vm: vm,
-          onPickCustomRange: () => _pickCustomRange(vm),
-        ),
-        if (vm.isLoading)
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.sm),
-            child: LinearProgressIndicator(minHeight: 2),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= AppSpacing.wideBreakpoint;
+        final horizontalPad = wide ? AppSpacing.xl : AppSpacing.lg;
+
+        return ListView(
+          padding: EdgeInsets.fromLTRB(
+            horizontalPad,
+            AppSpacing.lg,
+            horizontalPad,
+            AppSpacing.xxl,
           ),
-        gap,
-        _ExecutiveKpiGrid(vm: vm),
-        gap,
-        _EqualHeightPair(
-          left: (stretch) => _ScheduleSCurveCard(vm: vm, stretch: stretch),
-          right: (stretch) => _DupaCostVarianceCard(vm: vm, stretch: stretch),
-        ),
-        gap,
-        _ItemsOfWorkTableCard(
-          vm: vm,
-          flaggedOnly: _flaggedItemsOnly,
-          onToggleFlagged: (v) => setState(() => _flaggedItemsOnly = v),
-        ),
-        gap,
-        _EqualHeightPair(
-          left: (stretch) => _BillingAndVoCard(vm: vm, stretch: stretch),
-          right: (stretch) =>
-              _MaterialsProcurementCard(vm: vm, stretch: stretch),
-        ),
-        gap,
-        _EqualHeightPair(
-          left: (stretch) => _SiteOperationsCard(vm: vm, stretch: stretch),
-          right: (stretch) =>
-              _SiteIssuesAndVerificationCard(vm: vm, stretch: stretch),
-        ),
-      ],
+          children: [
+            _ControlHeaderCard(
+              vm: vm,
+              onPickCustomRange: () => _pickCustomRange(vm),
+            ),
+            if (vm.isLoading)
+              const Padding(
+                padding: EdgeInsets.only(top: AppSpacing.sm),
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+            gap,
+            _ExecutiveKpiGrid(vm: vm),
+            gap,
+            _EqualHeightPair(
+              left: (stretch) => _ScheduleSCurveCard(vm: vm, stretch: stretch),
+              right: (stretch) =>
+                  _DupaCostVarianceCard(vm: vm, stretch: stretch),
+            ),
+            gap,
+            _ItemsOfWorkTableCard(
+              vm: vm,
+              flaggedOnly: _flaggedItemsOnly,
+              onToggleFlagged: (v) => setState(() => _flaggedItemsOnly = v),
+            ),
+            gap,
+            _EqualHeightPair(
+              left: (stretch) => _BillingAndVoCard(vm: vm, stretch: stretch),
+              right: (stretch) =>
+                  _MaterialsProcurementCard(vm: vm, stretch: stretch),
+            ),
+            gap,
+            _EqualHeightPair(
+              left: (stretch) => _SiteOperationsCard(vm: vm, stretch: stretch),
+              right: (stretch) =>
+                  _SiteIssuesAndVerificationCard(vm: vm, stretch: stretch),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -206,7 +212,6 @@ class _StretchSectionCard extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final textTheme = theme.textTheme;
-    final isDark = theme.brightness == Brightness.dark;
     const bodyPadding = EdgeInsets.fromLTRB(20, 4, 20, 20);
 
     return Card(
@@ -218,25 +223,17 @@ class _StretchSectionCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(
               20,
               AppSpacing.lg,
-              AppSpacing.md,
+              20,
               AppSpacing.md,
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: cs.primary.withValues(alpha: isDark ? 0.22 : 0.14),
-                    borderRadius: AppRadii.smAll,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 18,
-                    color: isDark ? cs.secondary : cs.onPrimaryContainer,
-                  ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Icon(icon, size: 16, color: cs.onSurfaceVariant),
                 ),
-                const SizedBox(width: AppSpacing.md),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,7 +251,10 @@ class _StretchSectionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                ?trailing,
+                if (trailing != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  trailing!,
+                ],
               ],
             ),
           ),
@@ -284,13 +284,12 @@ class _SunkenPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: isDark ? cs.surfaceContainer : AppColors.surfaceSunken,
+        color: AppColors.surfaceSunken,
         borderRadius: AppRadii.mdAll,
-        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.65)),
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: child,
     );
@@ -538,10 +537,10 @@ class _ExecutiveKpiGrid extends StatelessWidget {
         : slip < -0.01
         ? (
             'Ahead +${Formatters.percent(slip.abs())}',
-            AppColors.success,
-            AppColors.successContainer,
+            AppColors.textPrimary,
+            AppColors.surfaceSunken,
           )
-        : ('On track', AppColors.success, AppColors.successContainer);
+        : ('On track', AppColors.textPrimary, AppColors.surfaceSunken);
 
     final voDelta = vm.approvedVoAmount;
     final voDetail = vm.approvedVoCount == 0
@@ -551,12 +550,16 @@ class _ExecutiveKpiGrid extends StatelessWidget {
 
     final cv = vm.costVariance;
     final (cvLabel, cvFg, cvBg) = vm.costsUnavailable
-        ? ('Cost feed pending', AppColors.textSecondary, AppColors.surfaceMuted)
+        ? (
+            'Cost feed pending',
+            AppColors.textSecondary,
+            AppColors.surfaceSunken,
+          )
         : cv >= -0.01
         ? (
             'Under EV by ${Formatters.pesoWhole(cv.abs())}',
-            AppColors.success,
-            AppColors.successContainer,
+            AppColors.textPrimary,
+            AppColors.surfaceSunken,
           )
         : (
             'Overrun ${Formatters.pesoWhole(cv.abs())}',
@@ -568,12 +571,12 @@ class _ExecutiveKpiGrid extends StatelessWidget {
     final done =
         p.status == ProjectStatus.completed || p.status == ProjectStatus.closed;
     final (timeLabel, timeFg, timeBg) = done
-        ? ('Completed', AppColors.success, AppColors.successContainer)
+        ? ('Completed', AppColors.textPrimary, AppColors.surfaceSunken)
         : days < 0
         ? ('${days.abs()}d overdue', AppColors.error, AppColors.errorContainer)
         : days <= 14
-        ? ('$days days left', AppColors.warning, AppColors.warningContainer)
-        : ('$days days left', AppColors.info, AppColors.infoContainer);
+        ? ('$days days left', AppColors.textPrimary, AppColors.surfaceSunken)
+        : ('$days days left', AppColors.textSecondary, AppColors.surfaceSunken);
 
     final balancePct = vm.revisedContractAmount > 0
         ? (vm.projectedBalance / vm.revisedContractAmount).clamp(-1.0, 1.0)
@@ -604,13 +607,13 @@ class _ExecutiveKpiGrid extends StatelessWidget {
         badge: vm.pendingVoCount > 0
             ? AppStatusChip(
                 label: '${vm.pendingVoCount} VO pending',
-                foreground: AppColors.warning,
-                background: AppColors.warningContainer,
+                foreground: AppColors.textPrimary,
+                background: AppColors.surfaceSunken,
               )
             : AppStatusChip(
                 label: '${vm.approvedVoCount} approved VO(s)',
-                foreground: AppColors.info,
-                background: AppColors.infoContainer,
+                foreground: AppColors.textSecondary,
+                background: AppColors.surfaceSunken,
               ),
       ),
       _KpiCard(
@@ -642,12 +645,12 @@ class _ExecutiveKpiGrid extends StatelessWidget {
           foreground: vm.costsUnavailable
               ? AppColors.textSecondary
               : vm.projectedBalance >= 0
-              ? AppColors.success
+              ? AppColors.textPrimary
               : AppColors.error,
           background: vm.costsUnavailable
-              ? AppColors.surfaceMuted
+              ? AppColors.surfaceSunken
               : vm.projectedBalance >= 0
-              ? AppColors.successContainer
+              ? AppColors.surfaceSunken
               : AppColors.errorContainer,
         ),
       ),
@@ -661,17 +664,15 @@ class _ExecutiveKpiGrid extends StatelessWidget {
         badge: vm.uncollectedTotal >= 1
             ? AppStatusChip(
                 label: '${Formatters.pesoWhole(vm.uncollectedTotal)} due',
-                foreground: AppColors.warning,
-                background: AppColors.warningContainer,
+                foreground: AppColors.textPrimary,
+                background: AppColors.surfaceSunken,
               )
             : AppStatusChip(
                 label: vm.billedTotal > 0 ? 'All billed paid' : 'Unbilled',
                 foreground: vm.billedTotal > 0
-                    ? AppColors.success
+                    ? AppColors.textPrimary
                     : AppColors.textSecondary,
-                background: vm.billedTotal > 0
-                    ? AppColors.successContainer
-                    : AppColors.surfaceMuted,
+                background: AppColors.surfaceSunken,
               ),
       ),
       _KpiCard(
@@ -753,7 +754,7 @@ class _KpiCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, size: 18, color: AppColors.primary),
+                Icon(icon, size: 16, color: cs.onSurfaceVariant),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
@@ -767,10 +768,14 @@ class _KpiCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              value,
-              style: theme.textTheme.headlineSmall?.merge(
-                AppTextStyles.numeric,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: theme.textTheme.headlineSmall?.merge(
+                  AppTextStyles.numeric,
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -1253,28 +1258,28 @@ class _ItemsOfWorkTableCard extends StatelessWidget {
     if (r.isBehind) {
       return const AppStatusChip(
         label: 'Behind',
-        foreground: AppColors.warning,
-        background: AppColors.warningContainer,
+        foreground: AppColors.textPrimary,
+        background: AppColors.surfaceSunken,
       );
     }
     if (r.progress.status == CategoryStatus.completed) {
       return const AppStatusChip(
         label: 'Completed',
-        foreground: AppColors.success,
-        background: AppColors.successContainer,
+        foreground: AppColors.textPrimary,
+        background: AppColors.surfaceSunken,
       );
     }
     if (r.progress.status == CategoryStatus.inProgress) {
       return const AppStatusChip(
         label: 'On track',
-        foreground: AppColors.info,
-        background: AppColors.infoContainer,
+        foreground: AppColors.textPrimary,
+        background: AppColors.surfaceSunken,
       );
     }
     return const AppStatusChip(
       label: 'Not started',
       foreground: AppColors.textSecondary,
-      background: AppColors.surfaceMuted,
+      background: AppColors.surfaceSunken,
     );
   }
 }
@@ -1507,9 +1512,7 @@ class _MaterialsProcurementCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Text(
               'Unplanned / Over-Quota Requests (${vm.unplannedExceptions.length})',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: AppColors.warning,
-              ),
+              style: theme.textTheme.titleSmall?.copyWith(color: cs.onSurface),
             ),
             const SizedBox(height: AppSpacing.xs),
             for (final ex in vm.unplannedExceptions.take(3))
@@ -1518,10 +1521,10 @@ class _MaterialsProcurementCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.warning_amber_rounded,
                       size: 16,
-                      color: AppColors.warning,
+                      color: cs.onSurfaceVariant,
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
@@ -1796,14 +1799,17 @@ class _SiteOperationsCard extends StatelessWidget {
   Widget _reportStatusChip(DailyReportStatus status) {
     final (fg, bg) = switch (status) {
       DailyReportStatus.approved => (
-        AppColors.success,
-        AppColors.successContainer,
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
       ),
-      DailyReportStatus.submitted => (AppColors.info, AppColors.infoContainer),
+      DailyReportStatus.submitted => (
+        AppColors.textSecondary,
+        AppColors.surfaceSunken,
+      ),
       DailyReportStatus.returned => (AppColors.error, AppColors.errorContainer),
       DailyReportStatus.draft => (
         AppColors.textSecondary,
-        AppColors.surfaceMuted,
+        AppColors.surfaceSunken,
       ),
     };
     return AppStatusChip(label: status.label, foreground: fg, background: bg);
@@ -1841,13 +1847,13 @@ class _SiteIssuesAndVerificationCard extends StatelessWidget {
       trailing: vm.awaitingVerificationCount > 0
           ? AppStatusChip(
               label: '${vm.awaitingVerificationCount} to verify',
-              foreground: AppColors.warning,
-              background: AppColors.warningContainer,
+              foreground: AppColors.textPrimary,
+              background: AppColors.surfaceSunken,
             )
           : const AppStatusChip(
               label: 'Queue clear',
-              foreground: AppColors.success,
-              background: AppColors.successContainer,
+              foreground: AppColors.textSecondary,
+              background: AppColors.surfaceSunken,
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1893,7 +1899,7 @@ class _SiteIssuesAndVerificationCard extends StatelessWidget {
                       size: 16,
                       color: row.issue.daysLost > 0
                           ? AppColors.error
-                          : AppColors.warning,
+                          : cs.onSurfaceVariant,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
@@ -1952,9 +1958,7 @@ class _SiteIssuesAndVerificationCard extends StatelessWidget {
                             ? Icons.pending_actions_rounded
                             : Icons.radio_button_unchecked_rounded,
                         size: 16,
-                        color: todo.isDone
-                            ? AppColors.warning
-                            : cs.onSurfaceVariant,
+                        color: todo.isDone ? cs.onSurface : cs.onSurfaceVariant,
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
@@ -1973,7 +1977,7 @@ class _SiteIssuesAndVerificationCard extends StatelessWidget {
                             : 'Due ${Formatters.shortDate(todo.endDate)}',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: todo.isDone
-                              ? AppColors.warning
+                              ? cs.onSurface
                               : cs.onSurfaceVariant,
                         ),
                       ),

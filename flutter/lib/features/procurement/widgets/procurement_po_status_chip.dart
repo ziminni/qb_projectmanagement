@@ -24,20 +24,20 @@ class ProcurementPoStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (fg, bg) = switch (status) {
       PurchaseOrderStatus.released || PurchaseOrderStatus.purchased => (
-        AppColors.info,
-        AppColors.infoContainer,
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
       ),
       PurchaseOrderStatus.partiallyDelivered => (
-        AppColors.info,
-        AppColors.infoContainer,
+        AppColors.textPrimary,
+        AppColors.surfaceSunken,
       ),
       PurchaseOrderStatus.delivered => (
-        AppColors.success,
-        AppColors.successContainer,
+        AppColors.textSecondary,
+        AppColors.surfaceSunken,
       ),
       PurchaseOrderStatus.cancelled => (
-        AppColors.textSecondary,
-        AppColors.surfaceMuted,
+        AppColors.error,
+        AppColors.errorContainer,
       ),
     };
     return AppStatusChip(

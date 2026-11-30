@@ -58,11 +58,7 @@ import 'dashboard_waiting_row.dart';
 /// Approvals queue. Keeps the PM inside `/approvals` instead of redirecting out
 /// to project tabs or separate module routes.
 class ApprovalReviewDialog extends StatefulWidget {
-  const ApprovalReviewDialog({
-    super.key,
-    required this.item,
-    this.onChanged,
-  });
+  const ApprovalReviewDialog({super.key, required this.item, this.onChanged});
 
   final ApprovalItem item;
   final VoidCallback? onChanged;
@@ -116,9 +112,7 @@ class _ApprovalReviewDialogState extends State<ApprovalReviewDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final item = widget.item;
-    final size = MediaQuery.sizeOf(context);
 
     final projectLabel = [
       if (item.projectCode != null && item.projectCode!.isNotEmpty)
@@ -127,106 +121,106 @@ class _ApprovalReviewDialogState extends State<ApprovalReviewDialog> {
         item.projectName!,
     ].join(' · ');
 
-    return Dialog(
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: size.width >= 720 ? 32 : 14,
-        vertical: size.height >= 700 ? 28 : 14,
-      ),
-      backgroundColor: cs.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadii.lgAll,
-        side: BorderSide(color: cs.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 920, maxHeight: 840),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Modal top navigation bar
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: 12,
-              ),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? cs.surfaceContainer
-                    : AppColors.tableHeader,
-                border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-              ),
-              child: Row(
-                children: [
-                  TextButton.icon(
-                    onPressed: _handleBack,
-                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                    label: const Text('Back'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: cs.onSurface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wideDialog = constraints.maxWidth >= 720;
+        final tallDialog = constraints.maxHeight >= 700;
+        return Dialog(
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: wideDialog ? 32 : 12,
+            vertical: tallDialog ? 28 : 12,
+          ),
+          backgroundColor: cs.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadii.mdAll,
+            side: BorderSide(color: cs.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 920, maxHeight: 840),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Modal top navigation bar
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: wideDialog ? AppSpacing.lg : AppSpacing.sm,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSunken,
+                    border: Border(
+                      bottom: BorderSide(color: cs.outlineVariant),
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Container(
-                    width: 1,
-                    height: 20,
-                    color: cs.outlineVariant,
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Icon(
-                    DashboardWaitingRow.iconFor(item.kind),
-                    size: 18,
-                    color: isDark ? cs.secondary : AppColors.brandGoldText,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _subTitleOverride ?? item.kind.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: AppFonts.display,
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            color: cs.onSurface,
+                  child: Row(
+                    children: [
+                      TextButton.icon(
+                        onPressed: _handleBack,
+                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                        label: const Text('Back'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: cs.onSurface,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
                           ),
                         ),
-                        if (projectLabel.isNotEmpty)
-                          Text(
-                            projectLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: cs.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Container(width: 1, height: 18, color: cs.outlineVariant),
+                      const SizedBox(width: AppSpacing.sm),
+                      Icon(
+                        DashboardWaitingRow.iconFor(item.kind),
+                        size: 16,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _subTitleOverride ?? item.kind.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: AppFonts.display,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurface,
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
+                            if (projectLabel.isNotEmpty)
+                              Text(
+                                projectLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(context).pop(_didChange),
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(_didChange),
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                  ),
-                ],
-              ),
+                ),
+                // Modal body per approval kind
+                Expanded(child: _buildPane(item)),
+              ],
             ),
-            // Modal body per approval kind
-            Expanded(
-              child: _buildPane(item),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -286,10 +280,7 @@ class _ApprovalReviewDialogState extends State<ApprovalReviewDialog> {
 }
 
 class _ModalFooterBar extends StatelessWidget {
-  const _ModalFooterBar({
-    required this.hint,
-    required this.actions,
-  });
+  const _ModalFooterBar({required this.hint, required this.actions});
 
   final String hint;
   final List<Widget> actions;
@@ -297,36 +288,47 @@ class _ModalFooterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: 14,
-      ),
-      decoration: BoxDecoration(
-        color: isDark ? cs.surfaceContainer : AppColors.surfaceSunken,
-        border: Border(top: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.md,
-        runSpacing: AppSpacing.sm,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Text(
-              hint,
-              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 560;
+        final hintWidget = Text(
+          hint,
+          style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+        );
+        final actionsWrap = Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          alignment: WrapAlignment.end,
+          children: actions,
+        );
+        return Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? AppSpacing.lg : AppSpacing.xl,
+            vertical: 14,
           ),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: actions,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSunken,
+            border: Border(top: BorderSide(color: cs.outlineVariant)),
           ),
-        ],
-      ),
+          child: compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    hintWidget,
+                    const SizedBox(height: AppSpacing.sm),
+                    Align(alignment: Alignment.centerRight, child: actionsWrap),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: hintWidget),
+                    const SizedBox(width: AppSpacing.md),
+                    actionsWrap,
+                  ],
+                ),
+        );
+      },
     );
   }
 }
@@ -539,15 +541,21 @@ class _LaborerRequestReviewPaneState extends State<_LaborerRequestReviewPane> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: AppColors.selected,
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSunken,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: cs.outlineVariant),
+                    ),
                     child: Text(
                       _initials(req.fullName),
-                      style: const TextStyle(
-                        color: AppColors.brandGoldText,
+                      style: TextStyle(
+                        color: cs.onSurface,
                         fontWeight: FontWeight.w700,
-                        fontSize: 16,
+                        fontSize: 15,
                       ),
                     ),
                   ),
@@ -651,8 +659,8 @@ class _LaborerRequestReviewPaneState extends State<_LaborerRequestReviewPane> {
           hint: isPending
               ? 'Approving adds this laborer to the project roster and daily attendance sheet.'
               : isApproved
-                  ? 'This laborer is now active on the project.'
-                  : 'This laborer request was rejected.',
+              ? 'This laborer is now active on the project.'
+              : 'This laborer request was rejected.',
           actions: [
             if (isPending) ...[
               OutlinedButton.icon(
@@ -782,8 +790,7 @@ class _LaborerRequestReviewPaneState extends State<_LaborerRequestReviewPane> {
                 child: Column(
                   children: [
                     for (var i = 0; i < _requests.length; i++) ...[
-                      if (i > 0)
-                        Divider(height: 1, color: cs.outlineVariant),
+                      if (i > 0) Divider(height: 1, color: cs.outlineVariant),
                       _buildBulkRow(context, _requests[i]),
                     ],
                   ],
@@ -825,7 +832,6 @@ class _LaborerRequestReviewPaneState extends State<_LaborerRequestReviewPane> {
 
   Widget _buildBulkRow(BuildContext context, ProjectWorkerRequest req) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isPending = req.status == ProjectWorkerRequestStatus.pending;
     final isSelected = isPending && _selectedIds.contains(req.id);
     final linked = req.workerId != null ? _workersById[req.workerId!] : null;
@@ -837,17 +843,14 @@ class _LaborerRequestReviewPaneState extends State<_LaborerRequestReviewPane> {
         'New laborer',
       if (req.phone.trim().isNotEmpty) req.phone,
       if (req.address.trim().isNotEmpty) req.address,
-      if (req.requestedByName != null &&
-          req.requestedByName!.trim().isNotEmpty)
+      if (req.requestedByName != null && req.requestedByName!.trim().isNotEmpty)
         'Req. by ${req.requestedByName}',
     ];
 
     return InkWell(
       onTap: isPending && !_busy ? () => _toggleOne(req.id) : null,
       child: Container(
-        color: isSelected
-            ? cs.primary.withValues(alpha: isDark ? 0.08 : 0.05)
-            : Colors.transparent,
+        color: isSelected ? AppColors.surfaceSunken : Colors.transparent,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
@@ -859,15 +862,21 @@ class _LaborerRequestReviewPaneState extends State<_LaborerRequestReviewPane> {
             else
               const SizedBox(width: 12),
             const SizedBox(width: 6),
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.selected,
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: cs.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: cs.outlineVariant),
+              ),
               child: Text(
                 _initials(req.fullName),
-                style: const TextStyle(
-                  color: AppColors.brandGoldText,
+                style: TextStyle(
+                  color: cs.onSurface,
                   fontWeight: FontWeight.w700,
-                  fontSize: 13,
+                  fontSize: 12.5,
                 ),
               ),
             ),
@@ -909,13 +918,13 @@ class _LaborerRequestReviewPaneState extends State<_LaborerRequestReviewPane> {
       switch (status) {
         ProjectWorkerRequestStatus.pending => const AppStatusChip(
           label: 'Pending',
-          foreground: AppColors.warning,
-          background: AppColors.warningContainer,
+          foreground: AppColors.textSecondary,
+          background: AppColors.surfaceSunken,
         ),
         ProjectWorkerRequestStatus.approved => const AppStatusChip(
           label: 'Approved',
-          foreground: AppColors.success,
-          background: AppColors.successContainer,
+          foreground: AppColors.textPrimary,
+          background: AppColors.surfaceSunken,
         ),
         ProjectWorkerRequestStatus.rejected => const AppStatusChip(
           label: 'Rejected',
@@ -1081,11 +1090,9 @@ class _TodoVerificationReviewPaneState
                         ? 'Verified'
                         : 'Awaiting verification',
                     foreground: todo.isVerified
-                        ? AppColors.success
-                        : AppColors.warning,
-                    background: todo.isVerified
-                        ? AppColors.successContainer
-                        : AppColors.warningContainer,
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                    background: AppColors.surfaceSunken,
                   ),
                 ],
               ),
@@ -1101,10 +1108,7 @@ class _TodoVerificationReviewPaneState
                         value: '${_project!.code} · ${_project!.name}',
                       ),
                     if (_category != null)
-                      AppInfoRow(
-                        label: 'Item of work',
-                        value: _category!.name,
-                      ),
+                      AppInfoRow(label: 'Item of work', value: _category!.name),
                     AppInfoRow(
                       label: 'Scheduled window',
                       value: Formatters.dateRange(todo.startDate, todo.endDate),
@@ -1212,12 +1216,21 @@ class _DailyReportReviewPane extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: AppColors.warningContainer,
+                        color: AppColors.surfaceSunken,
                         borderRadius: AppRadii.mdAll,
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.undo, color: AppColors.warning),
+                          Icon(
+                            Icons.undo,
+                            size: 18,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: Column(
@@ -1227,7 +1240,7 @@ class _DailyReportReviewPane extends StatelessWidget {
                                   'Returned by ${vm.userName(r.reviewedBy) ?? 'the owner'}',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.warning,
+                                    color: AppColors.textPrimary,
                                   ),
                                 ),
                                 Text(r.remarks!),
@@ -1288,19 +1301,19 @@ class _DailyReportReviewPane extends StatelessWidget {
                                   dense: true,
                                   leading: Icon(
                                     t.isVerified
-                                        ? Icons.verified
+                                        ? Icons.verified_outlined
                                         : Icons.check_circle_outline,
                                     color: t.isVerified
-                                        ? AppColors.success
-                                        : null,
+                                        ? AppColors.textPrimary
+                                        : AppColors.textSecondary,
                                   ),
                                   title: Text(t.title),
                                   subtitle: Text(
                                     t.isVerified
                                         ? 'Verified'
                                         : t.isDone
-                                            ? 'Awaiting verification'
-                                            : 'Marked done on submit',
+                                        ? 'Awaiting verification'
+                                        : 'Marked done on submit',
                                   ),
                                 ),
                             ],
@@ -1393,8 +1406,9 @@ class _DailyReportReviewPane extends StatelessWidget {
                     onPressed: vm.isBusy
                         ? null
                         : () async {
-                            final remarks =
-                                await DailyReportsReturnDialog.show(context);
+                            final remarks = await DailyReportsReturnDialog.show(
+                              context,
+                            );
                             if (remarks != null && context.mounted) {
                               final ok = await reportAction(
                                 context,
@@ -1423,10 +1437,7 @@ class _DailyReportReviewPane extends StatelessWidget {
                     label: const Text('Approve'),
                   ),
                 ] else
-                  FilledButton(
-                    onPressed: onClose,
-                    child: const Text('Done'),
-                  ),
+                  FilledButton(onPressed: onClose, child: const Text('Done')),
               ],
             ),
           ],
@@ -1731,10 +1742,7 @@ class _VariationOrderReviewPane extends StatelessWidget {
                         ),
                         if (v.description.trim().isNotEmpty) ...[
                           const Divider(height: AppSpacing.xl),
-                          Text(
-                            v.description,
-                            style: AppTextStyles.bodyMedium,
-                          ),
+                          Text(v.description, style: AppTextStyles.bodyMedium),
                         ],
                       ],
                     ),
@@ -1752,10 +1760,7 @@ class _VariationOrderReviewPane extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (v.hasAttachments) ...[
-                    gap,
-                    VoPhotoAttachmentsCard(vo: v),
-                  ],
+                  if (v.hasAttachments) ...[gap, VoPhotoAttachmentsCard(vo: v)],
                   gap,
                   AppSectionCard(
                     title: 'History',
@@ -1810,10 +1815,7 @@ class _VariationOrderReviewPane extends StatelessWidget {
                     label: const Text('Send to client'),
                   ),
                 ] else
-                  FilledButton(
-                    onPressed: onClose,
-                    child: const Text('Done'),
-                  ),
+                  FilledButton(onPressed: onClose, child: const Text('Done')),
               ],
             ),
           ],
@@ -1909,10 +1911,7 @@ class _PayrollVerificationReviewPane extends StatelessWidget {
                             final ok = await reportAction(context, vm.verify());
                             if (ok && context.mounted) {
                               onChanged();
-                              showSuccessAlert(
-                                context,
-                                'Attendance verified.',
-                              );
+                              showSuccessAlert(context, 'Attendance verified.');
                               onClose();
                             }
                           },
@@ -1920,10 +1919,7 @@ class _PayrollVerificationReviewPane extends StatelessWidget {
                     label: const Text('Verify attendance'),
                   )
                 else
-                  FilledButton(
-                    onPressed: onClose,
-                    child: const Text('Done'),
-                  ),
+                  FilledButton(onPressed: onClose, child: const Text('Done')),
               ],
             ),
           ],
@@ -2291,7 +2287,10 @@ class _EquipmentRequestReviewPaneState
                             onTap: isPending && !_busy
                                 ? () => _toggleOne(req.id)
                                 : null,
-                            child: Padding(
+                            child: Container(
+                              color: isSelected
+                                  ? AppColors.surfaceSunken
+                                  : Colors.transparent,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 12,
@@ -2383,13 +2382,13 @@ class _EquipmentRequestReviewPaneState
       switch (status) {
         EquipmentBorrowStatus.pending => const AppStatusChip(
           label: 'Pending',
-          foreground: AppColors.warning,
-          background: AppColors.warningContainer,
+          foreground: AppColors.textSecondary,
+          background: AppColors.surfaceSunken,
         ),
         EquipmentBorrowStatus.borrowed => const AppStatusChip(
           label: 'On site',
-          foreground: AppColors.success,
-          background: AppColors.successContainer,
+          foreground: AppColors.textPrimary,
+          background: AppColors.surfaceSunken,
         ),
         EquipmentBorrowStatus.returned => const AppStatusChip(
           label: 'Returned',
@@ -2403,4 +2402,3 @@ class _EquipmentRequestReviewPaneState
         ),
       };
 }
-

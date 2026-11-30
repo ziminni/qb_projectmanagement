@@ -53,7 +53,11 @@ class DupaBreakdownBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Section A — Labor
-        _sectionHeader(context, 'A. Labor', _peso(dupaBreakdown['sub_total_a'])),
+        _sectionHeader(
+          context,
+          'A. Labor',
+          _peso(dupaBreakdown['sub_total_a']),
+        ),
         if (labor.isEmpty)
           _emptyRow(context, 'No labor entries.')
         else
@@ -151,7 +155,7 @@ class DupaBreakdownBody extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surfaceMuted,
+            color: AppColors.surfaceSunken,
             borderRadius: AppRadii.mdAll,
             border: Border.all(color: cs.outlineVariant),
           ),
@@ -214,14 +218,16 @@ class DupaBreakdownBody extends StatelessWidget {
 
   Widget _sectionHeader(BuildContext context, String title, String subtotal) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs + 2,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceMuted,
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSunken,
         borderRadius: AppRadii.smAll,
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: Row(
         children: [
@@ -315,50 +321,54 @@ class DupaBreakdownDialog extends StatelessWidget {
     final d = category.dupaBreakdown ?? const <String, dynamic>{};
     final uom = (d['unit_of_measurement'] as String?) ?? '';
 
-    return AlertDialog(
-      title: Row(
-        children: [
-          const Icon(Icons.receipt_long_outlined, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  category.name,
-                  style: theme.textTheme.titleMedium,
-                  overflow: TextOverflow.ellipsis,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 48).clamp(260.0, 760.0);
+        final maxHeight = (constraints.maxHeight - 180).clamp(220.0, 560.0);
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                category.name,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-                if (uom.isNotEmpty)
-                  Text(
-                    'Unit of Measurement: $uom',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (uom.isNotEmpty)
+                Text(
+                  'Unit of Measurement: $uom',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
                   ),
-              ],
+                ),
+            ],
+          ),
+          content: SizedBox(
+            width: dialogWidth,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHeight),
+              child: SingleChildScrollView(
+                child: DupaBreakdownBody(
+                  dupaBreakdown: d,
+                  fallbackBudget: category.budget,
+                ),
+              ),
             ),
           ),
-        ],
-      ),
-      content: SizedBox(
-        width: 760,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 560),
-          child: SingleChildScrollView(
-            child: DupaBreakdownBody(
-              dupaBreakdown: d,
-              fallbackBudget: category.budget,
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
             ),
-          ),
-        ),
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }

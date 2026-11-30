@@ -203,16 +203,16 @@ class PayrollPeriodDetailViewModel extends ChangeNotifier with ActionRunner {
           headers: const ['Item', 'Amount'],
           numeric: const {1},
           rows: [
-            ['Pay (${InputParsers.amountText(line.daysWorked)} day(s))', Formatters.peso(line.grossPay)],
+            [
+              'Pay (${InputParsers.amountText(line.daysWorked)} day(s))',
+              Formatters.peso(line.grossPay),
+            ],
             ['Less: Cash advance', '−${Formatters.peso(line.cashAdvance)}'],
           ],
           totals: ['Net pay', Formatters.peso(line.netPay)],
         ),
       ],
-      signatures: [
-        'Prepared by (Accountant)',
-        'Received by ($name)',
-      ],
+      signatures: ['Prepared by (Accountant)', 'Received by ($name)'],
     );
   }
 }

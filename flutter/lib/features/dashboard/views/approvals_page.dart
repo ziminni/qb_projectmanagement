@@ -136,7 +136,6 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
 
         final theme = Theme.of(context);
         final cs = theme.colorScheme;
-        final isDark = theme.brightness == Brightness.dark;
         final totalCount = vm.totalCount;
         final totalAmount = vm.totalAmount;
         final showFinance = canSeeFinance() && totalAmount > 0;
@@ -144,105 +143,125 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
 
         return RefreshIndicator(
           onRefresh: vm.load,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: pagePadding(context),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Unified top bar: workflow category tabs on the left, live
-                // queue summary + refresh on the right (no empty top strip).
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.sm,
-                        children: [
-                          _FilterTab(
-                            label: 'All ($totalCount)',
-                            selected: vm.filter == null,
-                            hasItems: totalCount > 0,
-                            onTap: () => vm.setFilter(null),
-                          ),
-                          for (final kind in ApprovalKind.values)
-                            _FilterTab(
-                              icon: DashboardWaitingRow.iconFor(kind),
-                              label: '${kind.label} (${vm.countForKind(kind)})',
-                              selected: vm.filter == kind,
-                              hasItems: vm.countForKind(kind) > 0,
-                              onTap: () => vm.setFilter(kind),
-                            ),
-                        ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pad = pagePadding(context);
+              final contentWidth = constraints.maxWidth - pad.horizontal;
+              final wideTopBar = contentWidth >= 680;
+
+              final filterTabs = Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  _FilterTab(
+                    label: 'All ($totalCount)',
+                    selected: vm.filter == null,
+                    hasItems: totalCount > 0,
+                    onTap: () => vm.setFilter(null),
+                  ),
+                  for (final kind in ApprovalKind.values)
+                    _FilterTab(
+                      icon: DashboardWaitingRow.iconFor(kind),
+                      label: '${kind.label} (${vm.countForKind(kind)})',
+                      selected: vm.filter == kind,
+                      hasItems: vm.countForKind(kind) > 0,
+                      onTap: () => vm.setFilter(kind),
+                    ),
+                ],
+              );
+
+              final summaryActions = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: _QueueSummaryBadge(
+                      totalCount: totalCount,
+                      totalAmount: totalAmount,
+                      showFinance: showFinance,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  IconButton(
+                    tooltip: 'Refresh approvals',
+                    onPressed: vm.load,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    style: IconButton.styleFrom(
+                      backgroundColor: cs.surface,
+                      side: BorderSide(color: cs.outlineVariant),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadii.mdAll,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _QueueSummaryBadge(
-                          totalCount: totalCount,
-                          totalAmount: totalAmount,
-                          showFinance: showFinance,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        IconButton(
-                          tooltip: 'Refresh approvals',
-                          onPressed: vm.load,
-                          icon: const Icon(Icons.refresh_rounded, size: 20),
-                          style: IconButton.styleFrom(
-                            backgroundColor: cs.surface,
-                            side: BorderSide(color: cs.outlineVariant),
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: AppRadii.mdAll,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-
-                if (totalCount > 0 || vm.hasActiveFilters) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _FilterToolbar(
-                    vm: vm,
-                    searchController: _searchController,
-                    projectOptions: projectOptions,
-                    onClear: () {
-                      _searchController.clear();
-                      vm.clearFilters();
-                    },
                   ),
                 ],
+              );
 
-                const SizedBox(height: AppSpacing.xl),
+              return SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: pad,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (wideTopBar)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: filterTabs),
+                          const SizedBox(width: AppSpacing.md),
+                          summaryActions,
+                        ],
+                      )
+                    else ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: summaryActions,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      filterTabs,
+                    ],
 
-                if (totalCount == 0)
-                  _EmptyApprovalsLedger(isDark: isDark)
-                else if (vm.visibleGroups.isEmpty)
-                  _FilteredEmptyLedger(
-                    totalCount: totalCount,
-                    onReset: () {
-                      _searchController.clear();
-                      vm.clearFilters();
-                    },
-                  )
-                else
-                  for (final e in vm.visibleGroups.entries) ...[
-                    _ApprovalGroupPanel(
-                      kind: e.key,
-                      items: e.value,
-                      vm: vm,
-                      onSelect: (item) => _openReviewModal(context, vm, item),
-                      onQuickAction: (item) =>
-                          _handleQuickAction(context, vm, item),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
+                    if (totalCount > 0 || vm.hasActiveFilters) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      _FilterToolbar(
+                        vm: vm,
+                        searchController: _searchController,
+                        projectOptions: projectOptions,
+                        onClear: () {
+                          _searchController.clear();
+                          vm.clearFilters();
+                        },
+                      ),
+                    ],
+
+                    const SizedBox(height: AppSpacing.xl),
+
+                    if (totalCount == 0)
+                      const _EmptyApprovalsLedger()
+                    else if (vm.visibleGroups.isEmpty)
+                      _FilteredEmptyLedger(
+                        totalCount: totalCount,
+                        onReset: () {
+                          _searchController.clear();
+                          vm.clearFilters();
+                        },
+                      )
+                    else
+                      for (final e in vm.visibleGroups.entries) ...[
+                        _ApprovalGroupPanel(
+                          kind: e.key,
+                          items: e.value,
+                          vm: vm,
+                          onSelect: (item) =>
+                              _openReviewModal(context, vm, item),
+                          onQuickAction: (item) =>
+                              _handleQuickAction(context, vm, item),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                      ],
                   ],
-              ],
-            ),
+                ),
+              );
+            },
           ),
         );
       },
@@ -265,13 +284,12 @@ class _QueueSummaryBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final allClear = totalCount == 0;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: cs.surface,
+        color: AppColors.surfaceSunken,
         borderRadius: AppRadii.mdAll,
         border: Border.all(color: cs.outlineVariant),
       ),
@@ -279,35 +297,36 @@ class _QueueSummaryBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 8,
-            height: 8,
+            width: 6,
+            height: 6,
             decoration: BoxDecoration(
-              color: allClear ? AppColors.success : cs.primary,
+              color: allClear ? cs.onSurfaceVariant : cs.onSurface,
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            allClear ? 'All caught up' : '$totalCount pending',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: cs.onSurface,
+          Flexible(
+            child: Text(
+              allClear ? 'All caught up' : '$totalCount pending',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurface,
+              ),
             ),
           ),
           if (showFinance) ...[
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Container(width: 1, height: 14, color: cs.outlineVariant),
             ),
             Text(
               Formatters.pesoWhole(totalAmount),
               style: theme.textTheme.bodySmall
                   ?.merge(AppTextStyles.numeric)
-                  .copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? cs.secondary : AppColors.brandGoldText,
-                  ),
+                  .copyWith(fontWeight: FontWeight.w700, color: cs.onSurface),
             ),
           ],
         ],
@@ -331,67 +350,101 @@ class _FilterToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 260, maxWidth: 380),
-          child: TextField(
-            controller: searchController,
-            onChanged: vm.setQuery,
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: 'Search project, request, worker, or task…',
-              prefixIcon: const Icon(Icons.search_rounded, size: 18),
-              suffixIcon: vm.query.isNotEmpty
-                  ? IconButton(
-                      tooltip: 'Clear search',
-                      icon: const Icon(Icons.close_rounded, size: 16),
-                      onPressed: () {
-                        searchController.clear();
-                        vm.setQuery('');
-                      },
-                    )
-                  : null,
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stack = constraints.maxWidth < 600;
+        final searchField = TextField(
+          controller: searchController,
+          onChanged: vm.setQuery,
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: 'Search project, request, worker, or task…',
+            prefixIcon: const Icon(Icons.search_rounded, size: 18),
+            suffixIcon: vm.query.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close_rounded, size: 16),
+                    onPressed: () {
+                      searchController.clear();
+                      vm.setQuery('');
+                    },
+                  )
+                : null,
           ),
-        ),
-        if (projectOptions.length > 1 || vm.projectFilter != null)
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 220, maxWidth: 300),
-            child: DropdownButtonFormField<int?>(
-              key: ValueKey('approvals-project-${vm.projectFilter}'),
-              initialValue: projectOptions.any((p) => p.id == vm.projectFilter)
-                  ? vm.projectFilter
-                  : null,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                isDense: true,
-                labelText: 'Project',
-              ),
-              items: [
-                const DropdownMenuItem<int?>(
-                  value: null,
-                  child: Text('All projects'),
+        );
+
+        final hasProjectFilter =
+            projectOptions.length > 1 || vm.projectFilter != null;
+        final projectDropdown = hasProjectFilter
+            ? DropdownButtonFormField<int?>(
+                key: ValueKey('approvals-project-${vm.projectFilter}'),
+                initialValue:
+                    projectOptions.any((p) => p.id == vm.projectFilter)
+                    ? vm.projectFilter
+                    : null,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  labelText: 'Project',
                 ),
-                for (final p in projectOptions)
-                  DropdownMenuItem<int?>(
-                    value: p.id,
-                    child: Text(p.label, overflow: TextOverflow.ellipsis),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text('All projects'),
                   ),
+                  for (final p in projectOptions)
+                    DropdownMenuItem<int?>(
+                      value: p.id,
+                      child: Text(p.label, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: vm.setProjectFilter,
+              )
+            : null;
+
+        final resetBtn = vm.hasActiveFilters
+            ? TextButton.icon(
+                onPressed: onClear,
+                icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
+                label: const Text('Reset filters'),
+              )
+            : null;
+
+        if (stack) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              searchField,
+              if (projectDropdown != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                projectDropdown,
               ],
-              onChanged: vm.setProjectFilter,
+              if (resetBtn != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Align(alignment: Alignment.centerLeft, child: resetBtn),
+              ],
+            ],
+          );
+        }
+
+        return Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 240, maxWidth: 380),
+              child: searchField,
             ),
-          ),
-        if (vm.hasActiveFilters)
-          TextButton.icon(
-            onPressed: onClear,
-            icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
-            label: const Text('Reset filters'),
-          ),
-      ],
+            if (projectDropdown != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 200, maxWidth: 300),
+                child: projectDropdown,
+              ),
+            ?resetBtn,
+          ],
+        );
+      },
     );
   }
 }
@@ -413,43 +466,29 @@ class _FilterTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final selectedFg = isDark ? cs.secondary : AppColors.brandGoldText;
-    final mutedFg = hasItems
-        ? cs.onSurfaceVariant
-        : cs.onSurfaceVariant.withValues(alpha: 0.65);
+    final cs = Theme.of(context).colorScheme;
+    final mutedFg = cs.onSurfaceVariant;
 
     return Material(
-      color: selected
-          ? cs.primary.withValues(alpha: isDark ? 0.18 : 0.14)
-          : cs.surface,
+      color: selected ? AppColors.surfaceSunken : cs.surface,
       borderRadius: AppRadii.mdAll,
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadii.mdAll,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: AppRadii.mdAll,
             border: Border.all(
-              color: selected
-                  ? cs.primary.withValues(alpha: isDark ? 0.55 : 0.48)
-                  : cs.outlineVariant,
+              color: selected ? cs.onSurface : cs.outlineVariant,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 16,
-                  color: selected ? selectedFg : mutedFg,
-                ),
-                const SizedBox(width: 7),
+                Icon(icon, size: 15, color: selected ? cs.onSurface : mutedFg),
+                const SizedBox(width: 6),
               ],
               Flexible(
                 child: Text(
@@ -521,8 +560,6 @@ class _ApprovalGroupPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final iconColor = isDark ? cs.secondary : AppColors.brandGoldText;
     final groupTotal = items.fold<double>(
       0,
       (sum, item) => sum + (item.amount ?? 0),
@@ -532,7 +569,7 @@ class _ApprovalGroupPanel extends StatelessWidget {
     return Material(
       color: cs.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: AppRadii.lgAll,
+        borderRadius: AppRadii.mdAll,
         side: BorderSide(color: cs.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
@@ -542,61 +579,81 @@ class _ApprovalGroupPanel extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
-              color: isDark ? cs.surfaceContainer : AppColors.tableHeader,
+              color: AppColors.surfaceSunken,
               border: Border(bottom: BorderSide(color: cs.outlineVariant)),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: cs.primary.withValues(alpha: isDark ? 0.2 : 0.14),
-                    borderRadius: AppRadii.smAll,
-                  ),
-                  child: Icon(
-                    DashboardWaitingRow.iconFor(kind),
-                    size: 16,
-                    color: iconColor,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final headerMain = Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(
+                        DashboardWaitingRow.iconFor(kind),
+                        size: 16,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${kind.label} (${items.length})',
+                            style: TextStyle(
+                              fontFamily: AppFonts.display,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _descriptionFor(kind),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+                if (!showSubtotal) return headerMain;
+                final subtotalWidget = Text(
+                  Formatters.pesoWhole(groupTotal),
+                  style: theme.textTheme.bodySmall
+                      ?.merge(AppTextStyles.numeric)
+                      .copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface,
+                      ),
+                );
+                if (constraints.maxWidth < 420) {
+                  return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${kind.label} (${items.length})',
-                        style: TextStyle(
-                          fontFamily: AppFonts.display,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _descriptionFor(kind),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: cs.onSurfaceVariant,
-                        ),
+                      headerMain,
+                      const SizedBox(height: AppSpacing.xs),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 24),
+                        child: subtotalWidget,
                       ),
                     ],
-                  ),
-                ),
-                if (showSubtotal)
-                  Text(
-                    Formatters.pesoWhole(groupTotal),
-                    style: theme.textTheme.bodySmall
-                        ?.merge(AppTextStyles.numeric)
-                        .copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: cs.onSurface,
-                        ),
-                  ),
-              ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: headerMain),
+                    const SizedBox(width: AppSpacing.md),
+                    subtotalWidget,
+                  ],
+                );
+              },
             ),
           ),
           for (var i = 0; i < items.length; i++) ...[
@@ -632,9 +689,7 @@ class _ApprovalGroupPanel extends StatelessWidget {
 }
 
 class _EmptyApprovalsLedger extends StatelessWidget {
-  const _EmptyApprovalsLedger({required this.isDark});
-
-  final bool isDark;
+  const _EmptyApprovalsLedger();
 
   @override
   Widget build(BuildContext context) {
@@ -646,23 +701,24 @@ class _EmptyApprovalsLedger extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: cs.surface,
-        borderRadius: AppRadii.lgAll,
+        borderRadius: AppRadii.mdAll,
         border: Border.all(color: cs.outlineVariant),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: AppColors.successContainer,
+              color: AppColors.surfaceSunken,
               borderRadius: AppRadii.mdAll,
+              border: Border.all(color: cs.outlineVariant),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.task_alt_rounded,
-              size: 28,
-              color: AppColors.success,
+              size: 22,
+              color: cs.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -696,10 +752,7 @@ class _EmptyApprovalsLedger extends StatelessWidget {
 }
 
 class _FilteredEmptyLedger extends StatelessWidget {
-  const _FilteredEmptyLedger({
-    required this.totalCount,
-    required this.onReset,
-  });
+  const _FilteredEmptyLedger({required this.totalCount, required this.onReset});
 
   final int totalCount;
   final VoidCallback onReset;
@@ -720,11 +773,7 @@ class _FilteredEmptyLedger extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.inbox_outlined,
-            size: 32,
-            color: cs.onSurfaceVariant,
-          ),
+          Icon(Icons.inbox_outlined, size: 32, color: cs.onSurfaceVariant),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'No pending items in this view.',

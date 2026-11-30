@@ -69,66 +69,86 @@ class _LaborPeriodDialogState extends State<LaborPeriodDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('New payroll period'),
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DropdownButtonFormField<int>(
-              initialValue: _projectId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Project'),
-              items: [
-                for (final p in widget.projects)
-                  DropdownMenuItem(
-                    value: p.id,
-                    child: Text('${p.code} · ${p.name}'),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 420.0);
+        final compact = dialogWidth < 340;
+        final startField = AppDateField(
+          label: 'Start',
+          value: _start,
+          hasError: _error != null,
+          onTap: () => _pick(true),
+        );
+        final endField = AppDateField(
+          label: 'Cut-off',
+          value: _end,
+          hasError: _error != null,
+          onTap: () => _pick(false),
+        );
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          title: const Text('New payroll period'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<int>(
+                    initialValue: _projectId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Project'),
+                    items: [
+                      for (final p in widget.projects)
+                        DropdownMenuItem(
+                          value: p.id,
+                          child: Text(
+                            '${p.code} · ${p.name}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _projectId = v),
                   ),
-              ],
-              onChanged: (v) => setState(() => _projectId = v),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: AppDateField(
-                    label: 'Start',
-                    value: _start,
-                    hasError: _error != null,
-                    onTap: () => _pick(true),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: AppDateField(
-                    label: 'Cut-off',
-                    value: _end,
-                    hasError: _error != null,
-                    onTap: () => _pick(false),
-                  ),
-                ),
-              ],
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  const SizedBox(height: AppSpacing.md),
+                  if (compact) ...[
+                    startField,
+                    const SizedBox(height: AppSpacing.md),
+                    endField,
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(child: startField),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: endField),
+                      ],
+                    ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(onPressed: _submit, child: const Text('Create')),
           ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Create')),
-      ],
+        );
+      },
     );
   }
 }

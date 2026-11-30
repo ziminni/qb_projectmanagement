@@ -34,11 +34,10 @@ class ProjectsProgressCard extends StatelessWidget {
           label: isBehind
               ? '${Formatters.percent(progress.scheduleVariance)} behind plan'
               : 'On schedule',
-          icon: isBehind ? Icons.warning_amber_rounded : Icons.check,
-          foreground: isBehind ? AppColors.warning : AppColors.success,
-          background: isBehind
-              ? AppColors.warningContainer
-              : AppColors.successContainer,
+          foreground: isBehind
+              ? AppColors.textPrimary
+              : AppColors.textSecondary,
+          background: AppColors.surfaceSunken,
         ),
       ),
       child: Column(

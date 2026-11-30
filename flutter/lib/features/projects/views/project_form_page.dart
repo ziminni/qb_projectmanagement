@@ -401,7 +401,6 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (vm.error != null) return AppEmptyState(message: vm.error!);
-          final wide = MediaQuery.sizeOf(context).width >= 1000;
           final last = _step == _steps.length - 1;
           final step = _steps[_step];
           final content = Card(
@@ -410,18 +409,9 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        step.icon,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        step.title,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ],
+                  Text(
+                    step.title,
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
@@ -439,49 +429,58 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
             child: Column(
               children: [
                 Expanded(
-                  child: ListView(
-                    padding: pagePadding(context).copyWith(top: AppSpacing.xl),
-                    children: [
-                      AppPageHeader(
-                        title: vm.isNew
-                            ? 'New project'
-                            : 'Edit ${vm.project!.code}',
-                        subtitle:
-                            'Step ${_step + 1} of ${_steps.length} · '
-                            '${step.title}',
-                      ),
-                      if (wide)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 280,
-                              child: Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(AppSpacing.sm),
-                                  child: ProjectsWizardSteps(
-                                    steps: _steps,
-                                    current: _step,
-                                    onTap: (i) => setState(() => _step = i),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth >= 880;
+                      return ListView(
+                        padding: pagePadding(
+                          context,
+                        ).copyWith(top: AppSpacing.xl),
+                        children: [
+                          AppPageHeader(
+                            title: vm.isNew
+                                ? 'New project'
+                                : 'Edit ${vm.project!.code}',
+                            subtitle:
+                                'Step ${_step + 1} of ${_steps.length} · '
+                                '${step.title}',
+                          ),
+                          if (wide)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: 280,
+                                  child: Card(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(
+                                        AppSpacing.sm,
+                                      ),
+                                      child: ProjectsWizardSteps(
+                                        steps: _steps,
+                                        current: _step,
+                                        onTap: (i) => setState(() => _step = i),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
+                                const SizedBox(width: AppSpacing.lg),
+                                Expanded(child: content),
+                              ],
+                            )
+                          else ...[
+                            ProjectsWizardSteps(
+                              steps: _steps,
+                              current: _step,
+                              vertical: false,
+                              onTap: (i) => setState(() => _step = i),
                             ),
-                            const SizedBox(width: AppSpacing.lg),
-                            Expanded(child: content),
+                            const SizedBox(height: AppSpacing.lg),
+                            content,
                           ],
-                        )
-                      else ...[
-                        ProjectsWizardSteps(
-                          steps: _steps,
-                          current: _step,
-                          vertical: false,
-                          onTap: (i) => setState(() => _step = i),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        content,
-                      ],
-                    ],
+                        ],
+                      );
+                    },
                   ),
                 ),
                 AppActionBar(

@@ -2,29 +2,29 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 
-/// ColorScheme generated from BRAND GOLD, never blue.
+/// Clean monochrome ColorScheme.
 abstract final class AppColorScheme {
   AppColorScheme._();
 
   static ColorScheme light() {
     return ColorScheme.fromSeed(
-      seedColor: AppColors.brandGold,
+      seedColor: AppColors.brandBlack,
       brightness: Brightness.light,
     ).copyWith(
-      primary: AppColors.brandGold,
-      onPrimary: AppColors.brandBlack,
-      primaryContainer: AppColors.brandGoldLight,
-      onPrimaryContainer: AppColors.brandBlack,
+      primary: AppColors.primary,
+      onPrimary: AppColors.onPrimary,
+      primaryContainer: AppColors.surfaceSunken,
+      onPrimaryContainer: AppColors.textPrimary,
 
       secondary: AppColors.brandBlack,
       onSecondary: AppColors.brandWhite,
-      secondaryContainer: AppColors.selected,
-      onSecondaryContainer: AppColors.brandBlack,
+      secondaryContainer: AppColors.surfaceSunken,
+      onSecondaryContainer: AppColors.textPrimary,
 
-      tertiary: AppColors.brandGoldText,
+      tertiary: AppColors.textSecondary,
       onTertiary: AppColors.brandWhite,
-      tertiaryContainer: AppColors.selected,
-      onTertiaryContainer: AppColors.brandBlack,
+      tertiaryContainer: AppColors.surfaceSunken,
+      onTertiaryContainer: AppColors.textPrimary,
 
       surface: AppColors.cardBackground,
       onSurface: AppColors.textPrimary,
@@ -36,7 +36,7 @@ abstract final class AppColorScheme {
       surfaceContainerHigh: AppColors.surfaceMuted,
       surfaceContainerHighest: AppColors.surfaceMuted,
 
-      outline: AppColors.border,
+      outline: AppColors.borderStrong,
       outlineVariant: AppColors.border,
 
       error: AppColors.errorText,
@@ -45,11 +45,11 @@ abstract final class AppColorScheme {
       onErrorContainer: AppColors.errorText,
 
       inverseSurface: AppColors.brandBlack,
-      onInverseSurface: AppColors.brandGoldLight,
-      inversePrimary: AppColors.brandGoldLight,
+      onInverseSurface: AppColors.brandWhite,
+      inversePrimary: AppColors.surfaceMuted,
 
       surfaceTint: Colors.transparent,
-      shadow: AppColors.brandBlack,
+      shadow: Colors.transparent,
       scrim: AppColors.brandBlack,
     );
   }

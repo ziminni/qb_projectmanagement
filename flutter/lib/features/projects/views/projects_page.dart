@@ -161,7 +161,6 @@ class _ProjectsKpiStrip extends StatelessWidget {
             ? 'No active construction'
             : 'Construction in progress',
         icon: Icons.construction_rounded,
-        color: AppColors.brandGold,
         onTap: () => vm.setStatus(
           vm.statusFilter == ProjectStatus.ongoing
               ? null
@@ -185,7 +184,6 @@ class _ProjectsKpiStrip extends StatelessWidget {
         icon: behindCount == 0
             ? Icons.verified_outlined
             : Icons.warning_amber_rounded,
-        color: behindCount == 0 ? AppColors.success : AppColors.warning,
       ),
     ];
 
@@ -200,9 +198,7 @@ class _ProjectsKpiStrip extends StatelessWidget {
         return Wrap(
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.md,
-          children: [
-            for (final t in tiles) SizedBox(width: w, child: t),
-          ],
+          children: [for (final t in tiles) SizedBox(width: w, child: t)],
         );
       },
     );
@@ -210,10 +206,7 @@ class _ProjectsKpiStrip extends StatelessWidget {
 }
 
 class _ProjectsControlBar extends StatelessWidget {
-  const _ProjectsControlBar({
-    required this.vm,
-    required this.visibleCount,
-  });
+  const _ProjectsControlBar({required this.vm, required this.visibleCount});
 
   final ProjectsViewModel vm;
   final int visibleCount;
@@ -242,10 +235,7 @@ class _ProjectsControlBar extends StatelessWidget {
         prefixIcon: Icon(Icons.filter_list_rounded, size: 18),
       ),
       items: [
-        const DropdownMenuItem(
-          value: null,
-          child: Text('All statuses'),
-        ),
+        const DropdownMenuItem(value: null, child: Text('All statuses')),
         for (final s in ProjectStatus.values)
           DropdownMenuItem(value: s, child: Text(s.label)),
       ],
@@ -294,18 +284,22 @@ class _ProjectsControlBar extends StatelessWidget {
             ],
           );
         }
-        return Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(width: constraints.maxWidth, child: searchField),
-            SizedBox(
-              width: (constraints.maxWidth - AppSpacing.sm).clamp(180, 260),
-              child: statusPicker,
+            searchField,
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(child: statusPicker),
+                const SizedBox(width: AppSpacing.sm),
+                countBadge,
+              ],
             ),
-            countBadge,
-            ?newButton,
+            if (newButton != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Align(alignment: Alignment.centerLeft, child: newButton),
+            ],
           ],
         );
       },

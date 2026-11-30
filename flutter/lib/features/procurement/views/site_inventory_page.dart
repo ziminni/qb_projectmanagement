@@ -30,20 +30,23 @@ class SiteInventoryPage extends StatelessWidget {
         return ListView(
           padding: pagePadding(context),
           children: [
-            SizedBox(
-              width: 400,
-              child: DropdownButtonFormField<int>(
-                initialValue: vm.projectId,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Project'),
-                items: [
-                  for (final p in l.projects.values)
-                    DropdownMenuItem(
-                      value: p.id,
-                      child: Text('${p.code} · ${p.name}'),
-                    ),
-                ],
-                onChanged: vm.setProject,
+            LayoutBuilder(
+              builder: (context, constraints) => SizedBox(
+                // ponytail: clamp so the filter never overflows a 412px phone.
+                width: constraints.maxWidth.clamp(0.0, 400.0),
+                child: DropdownButtonFormField<int>(
+                  initialValue: vm.projectId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Project'),
+                  items: [
+                    for (final p in l.projects.values)
+                      DropdownMenuItem(
+                        value: p.id,
+                        child: Text('${p.code} · ${p.name}'),
+                      ),
+                  ],
+                  onChanged: vm.setProject,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

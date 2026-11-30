@@ -50,10 +50,7 @@ abstract final class PdfRenderer {
       final items = <_LoadedPhoto>[];
       for (final path in section.paths) {
         items.add(
-          _LoadedPhoto(
-            name: _fileName(path),
-            image: await _loadPdfImage(path),
-          ),
+          _LoadedPhoto(name: _fileName(path), image: await _loadPdfImage(path)),
         );
       }
       loadedPhotos.add((title: section.title, items: items));
@@ -178,13 +175,25 @@ abstract final class PdfRenderer {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Expanded(
-                  child: _photoBox(left, ink: ink, muted: muted, line: line, surface: surface),
+                  child: _photoBox(
+                    left,
+                    ink: ink,
+                    muted: muted,
+                    line: line,
+                    surface: surface,
+                  ),
                 ),
                 pw.SizedBox(width: 12),
                 pw.Expanded(
                   child: right == null
                       ? pw.SizedBox()
-                      : _photoBox(right, ink: ink, muted: muted, line: line, surface: surface),
+                      : _photoBox(
+                          right,
+                          ink: ink,
+                          muted: muted,
+                          line: line,
+                          surface: surface,
+                        ),
                 ),
               ],
             ),

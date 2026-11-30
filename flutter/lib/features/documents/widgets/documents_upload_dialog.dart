@@ -49,76 +49,89 @@ class _DocumentsUploadDialogState extends State<DocumentsUploadDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Upload document'),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<DocumentType>(
-                initialValue: _type,
-                decoration: const InputDecoration(labelText: 'Section'),
-                items: [
-                  for (final t in widget.types)
-                    DropdownMenuItem(value: t, child: Text(t.label)),
-                ],
-                onChanged: (t) => setState(() => _type = t!),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                controller: _name,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Document name',
-                  hintText: 'e.g. Electrical plans E-1 to E-4',
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Enter the document name.'
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                controller: _file,
-                decoration: InputDecoration(
-                  labelText: useApi ? 'File path' : 'File',
-                  hintText: useApi
-                      ? '/home/you/plans/electrical-e1-e4.pdf'
-                      : 'electrical-e1-e4.pdf',
-                  helperText: useApi
-                      ? 'Paste the full path; the file is uploaded from this '
-                            'machine.'
-                      : 'File upload arrives with storage; type the file name.',
-                ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Choose a file.' : null,
-              ),
-            ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dialogWidth = (constraints.maxWidth - 64).clamp(260.0, 420.0);
+        return AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
           ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (_formKey.currentState!.validate()) {
-              Navigator.of(context).pop(
-                DocumentsUploadInput(
-                  _name.text.trim(),
-                  _type,
-                  _file.text.trim(),
+          title: const Text('Upload document'),
+          content: SizedBox(
+            width: dialogWidth,
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButtonFormField<DocumentType>(
+                      initialValue: _type,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Section'),
+                      items: [
+                        for (final t in widget.types)
+                          DropdownMenuItem(value: t, child: Text(t.label)),
+                      ],
+                      onChanged: (t) => setState(() => _type = t!),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _name,
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Document name',
+                        hintText: 'e.g. Electrical plans E-1 to E-4',
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter the document name.'
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _file,
+                      decoration: InputDecoration(
+                        labelText: useApi ? 'File path' : 'File',
+                        hintText: useApi
+                            ? '/home/you/plans/electrical-e1-e4.pdf'
+                            : 'electrical-e1-e4.pdf',
+                        helperText: useApi
+                            ? 'Paste the full path; the file is uploaded from this '
+                                  'machine.'
+                            : 'File upload arrives with storage; type the file name.',
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Choose a file.'
+                          : null,
+                    ),
+                  ],
                 ),
-              );
-            }
-          },
-          child: const Text('Upload'),
-        ),
-      ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (_formKey.currentState!.validate()) {
+                  Navigator.of(context).pop(
+                    DocumentsUploadInput(
+                      _name.text.trim(),
+                      _type,
+                      _file.text.trim(),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Upload'),
+            ),
+          ],
+        );
+      },
     );
   }
 }
