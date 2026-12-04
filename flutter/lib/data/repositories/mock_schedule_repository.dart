@@ -309,10 +309,7 @@ class MockScheduleRepository implements ScheduleRepository {
           ? 1
           : _plannedMaterials.map((e) => e.id).reduce((a, b) => a > b ? a : b) +
                 1;
-      final created = item.copyWith(
-        id: nextId,
-        categoryName: () => catName,
-      );
+      final created = item.copyWith(id: nextId, categoryName: () => catName);
       _plannedMaterials.add(created);
       return created;
     }

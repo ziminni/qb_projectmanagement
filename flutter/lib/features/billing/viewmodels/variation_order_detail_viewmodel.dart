@@ -151,11 +151,10 @@ class VariationOrderDetailViewModel extends ChangeNotifier with ActionRunner {
               ? 'Pending'
               : userName(v.approvedByClient!),
         ),
-        if (v.createdAt != null) ('Date Created', Formatters.date(v.createdAt!)),
+        if (v.createdAt != null)
+          ('Date Created', Formatters.date(v.createdAt!)),
       ],
-      notes: [
-        ('Description of the Change', v.description),
-      ],
+      notes: [('Description of the Change', v.description)],
       photoSections: [
         if (v.primaryAttachments.isNotEmpty)
           PdfPhotoSection(

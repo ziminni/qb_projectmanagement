@@ -284,8 +284,9 @@ abstract interface class ProcurementRepository {
   Future<StoreBalance?> getStoreBalance(int projectId);
 
   /// Lists online payment receipts submitted to the store for [projectId].
-  Future<List<StorePaymentReceipt>> getStorePaymentReceipts(int projectId) async =>
-      const [];
+  Future<List<StorePaymentReceipt>> getStorePaymentReceipts(
+    int projectId,
+  ) async => const [];
 
   /// Submits an online payment receipt to the store for [projectId] (Phase 1c).
   Future<StorePaymentReceipt> submitStorePaymentReceipt(

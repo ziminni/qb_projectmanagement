@@ -273,10 +273,7 @@ class _PhotoSlotPicker extends StatelessWidget {
               runSpacing: AppSpacing.sm,
               children: [
                 for (final (i, path) in paths.indexed)
-                  _PhotoTile(
-                    path: path,
-                    onRemove: () => onRemove(i),
-                  ),
+                  _PhotoTile(path: path, onRemove: () => onRemove(i)),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -324,9 +321,7 @@ class _PhotoGroupView extends StatelessWidget {
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
-          children: [
-            for (final path in paths) _PhotoTile(path: path),
-          ],
+          children: [for (final path in paths) _PhotoTile(path: path)],
         ),
       ],
     );

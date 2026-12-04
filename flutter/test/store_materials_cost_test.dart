@@ -79,7 +79,9 @@ void main() {
             byCategory: const {1: 500},
           ),
         );
-        final withCategorizedStore = await getIt<ProjectCostService>().costsFor(1);
+        final withCategorizedStore = await getIt<ProjectCostService>().costsFor(
+          1,
+        );
 
         expect(
           withCategorizedStore.materialsByCategory[1],

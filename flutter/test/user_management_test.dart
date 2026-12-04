@@ -159,60 +159,59 @@ void main() {
     );
   });
 
-  testWidgets('admin creates a site engineer without project assignments section', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await signInAs(tester, 'maria@example.ph');
-    // Admins land on the overview.
-    expect(find.text('Needs attention'), findsOneWidget);
-    await goTo(tester, '/admin/users');
-    expect(find.text('Ramon Dela Cruz'), findsOneWidget);
+  testWidgets(
+    'admin creates a site engineer without project assignments section',
+    (tester) async {
+      await pumpApp(tester);
+      await signInAs(tester, 'maria@example.ph');
+      // Admins land on the overview.
+      expect(find.text('Needs attention'), findsOneWidget);
+      await goTo(tester, '/admin/users');
+      expect(find.text('Ramon Dela Cruz'), findsOneWidget);
 
-    await tester.tap(find.text('Add user'));
-    await tester.pumpAndSettle();
-    expect(find.text('Project assignments'), findsNothing);
+      await tester.tap(find.text('Add user'));
+      await tester.pumpAndSettle();
+      expect(find.text('Project assignments'), findsNothing);
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Full name'),
-      'Pedro Ramos',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Email'),
-      'pedro@example.ph',
-    );
-    await tester.tap(
-      find.widgetWithText(FilterChip, 'Foreman'),
-    );
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full name'),
+        'Pedro Ramos',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'),
+        'pedro@example.ph',
+      );
+      await tester.tap(find.widgetWithText(FilterChip, 'Foreman'));
+      await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Create user'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Create user'));
-    await tester.pumpAndSettle();
-    expect(find.text('User created'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('pedro@example.ph'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text(MockData.demoPassword),
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pedro Ramos'), findsOneWidget);
+      await tester.ensureVisible(find.text('Create user'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create user'));
+      await tester.pumpAndSettle();
+      expect(find.text('User created'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('pedro@example.ph'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(MockData.demoPassword),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pedro Ramos'), findsOneWidget);
 
-    // The admin's change is in the audit log.
-    await goTo(tester, '/admin/audit-log');
-    expect(find.text('User created'), findsOneWidget);
-  });
+      // The admin's change is in the audit log.
+      await goTo(tester, '/admin/audit-log');
+      expect(find.text('User created'), findsOneWidget);
+    },
+  );
 
   testWidgets('company profile shows the PCAB expiry reminder', (tester) async {
     await pumpApp(tester);

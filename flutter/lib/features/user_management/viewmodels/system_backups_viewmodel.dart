@@ -64,10 +64,7 @@ class SystemBackupsViewModel extends ChangeNotifier with ActionRunner {
   Future<String?> saveSchedule({required int retentionCount}) =>
       runAction(() async {
         await _repo.updateBackupSchedule(
-          BackupSchedule(
-            frequency: _frequency,
-            retentionCount: retentionCount,
-          ),
+          BackupSchedule(frequency: _frequency, retentionCount: retentionCount),
         );
         _overview = await _repo.getBackups();
       });

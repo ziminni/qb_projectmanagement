@@ -42,12 +42,7 @@ enum SettingsSection {
     Icons.category_outlined,
     'Projects',
   ),
-  system(
-    'system',
-    'System settings',
-    Icons.palette_outlined,
-    'System',
-  ),
+  system('system', 'System settings', Icons.palette_outlined, 'System'),
   notifications(
     'notifications',
     'Notifications',

@@ -356,7 +356,8 @@ class _PlannedLineCard extends StatelessWidget {
                   key: ValueKey(
                     'pm-${vm.categoryId}-${line.plannedMaterialId}',
                   ),
-                  initialValue: options.any((p) => p.id == line.plannedMaterialId)
+                  initialValue:
+                      options.any((p) => p.id == line.plannedMaterialId)
                       ? line.plannedMaterialId
                       : null,
                   isExpanded: true,

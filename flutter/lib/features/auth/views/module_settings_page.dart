@@ -318,9 +318,7 @@ class _CompanyDefaultsSectionState extends State<_CompanyDefaultsSection> {
           return SettingsSectionFrame(
             title: 'Company defaults',
             description: 'Default percentages configured by your system admin.',
-            children: [
-              Text('Could not load company defaults: ${snap.error}'),
-            ],
+            children: [Text('Could not load company defaults: ${snap.error}')],
           );
         }
         final (company, settings) = snap.data!;
@@ -337,7 +335,8 @@ class _CompanyDefaultsSectionState extends State<_CompanyDefaultsSection> {
                 children: [
                   AppInfoRow(
                     label: 'Default retention',
-                    value: '${settings.defaultRetentionPct.toStringAsFixed(1)}%',
+                    value:
+                        '${settings.defaultRetentionPct.toStringAsFixed(1)}%',
                   ),
                   AppInfoRow(
                     label: 'Default down payment',

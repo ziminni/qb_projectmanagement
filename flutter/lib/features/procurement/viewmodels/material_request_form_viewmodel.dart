@@ -226,7 +226,9 @@ class MaterialRequestFormViewModel extends ChangeNotifier with ActionRunner {
       throw const BusinessRuleException('Add at least one material item.');
     }
     for (final l in lines) {
-      if (hasPlannedMaterials && !l.isUnplanned && l.plannedMaterialId == null) {
+      if (hasPlannedMaterials &&
+          !l.isUnplanned &&
+          l.plannedMaterialId == null) {
         throw const BusinessRuleException(
           'Choose a planned material from DUPA (or use "Add unplanned material").',
         );

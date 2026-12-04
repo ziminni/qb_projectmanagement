@@ -243,8 +243,7 @@ class _VoDashboard extends StatelessWidget {
       ),
     ];
 
-    final wide =
-        MediaQuery.sizeOf(context).width >= AppSpacing.wideBreakpoint;
+    final wide = MediaQuery.sizeOf(context).width >= AppSpacing.wideBreakpoint;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

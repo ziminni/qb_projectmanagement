@@ -168,8 +168,8 @@ class SettingsForemanPreferencesSection extends StatefulWidget {
 class _SettingsForemanPreferencesSectionState
     extends State<SettingsForemanPreferencesSection> {
   final _prefs = getIt<WorkspacePreferencesService>();
-  late final Future<List<Project>> _projectsFuture =
-      getIt<ProjectRepository>().getProjects();
+  late final Future<List<Project>> _projectsFuture = getIt<ProjectRepository>()
+      .getProjects();
 
   @override
   void initState() {
@@ -198,9 +198,8 @@ class _SettingsForemanPreferencesSectionState
           future: _projectsFuture,
           builder: (context, snap) {
             final projects = snap.data ?? const [];
-            final validId = projects.any(
-              (p) => p.id == _prefs.defaultSiteProjectId,
-            )
+            final validId =
+                projects.any((p) => p.id == _prefs.defaultSiteProjectId)
                 ? _prefs.defaultSiteProjectId
                 : null;
             return AppSectionCard(

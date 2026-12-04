@@ -33,8 +33,8 @@ class FileLocalSettingsStore implements LocalSettingsStore {
   File? _resolveFile() {
     if (_fileOverride != null) return _fileOverride;
     if (kIsWeb) return null;
-    final home = Platform.environment['HOME'] ??
-        Platform.environment['USERPROFILE'];
+    final home =
+        Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
     final dir = home != null && home.isNotEmpty
         ? Directory(home)
         : Directory.systemTemp;

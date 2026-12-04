@@ -79,7 +79,8 @@ class BillingsPage extends StatelessWidget {
                   spacing: AppSpacing.md,
                   runSpacing: AppSpacing.md,
                   children: [
-                    for (final tile in kpiTiles) SizedBox(width: w, child: tile),
+                    for (final tile in kpiTiles)
+                      SizedBox(width: w, child: tile),
                   ],
                 );
               },

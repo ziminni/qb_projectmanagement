@@ -4,10 +4,7 @@ import 'package:latlong2/latlong.dart';
 import '../../shared/widgets/app_location_map.dart';
 
 class LocationSuggestion {
-  const LocationSuggestion({
-    required this.displayName,
-    required this.point,
-  });
+  const LocationSuggestion({required this.displayName, required this.point});
 
   final String displayName;
   final LatLng point;
@@ -26,7 +23,8 @@ class GeocodingService {
               connectTimeout: const Duration(seconds: 8),
               receiveTimeout: const Duration(seconds: 8),
               headers: const {
-                'User-Agent': 'QueenBuildersCPMS/1.0 (contact@queenbuilders.ph)',
+                'User-Agent':
+                    'QueenBuildersCPMS/1.0 (contact@queenbuilders.ph)',
                 'Accept-Language': 'en',
               },
             ),
@@ -71,10 +69,7 @@ class GeocodingService {
           continue;
         }
         results.add(
-          LocationSuggestion(
-            displayName: name,
-            point: LatLng(lat, lon),
-          ),
+          LocationSuggestion(displayName: name, point: LatLng(lat, lon)),
         );
       }
       return results;

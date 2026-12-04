@@ -30,7 +30,8 @@ class StoreBalanceCard extends StatelessWidget {
     required String referenceNo,
     required String paymentMethod,
     required String notes,
-  })? onSubmitReceipt;
+  })?
+  onSubmitReceipt;
 
   Future<void> _showSubmitDialog(BuildContext context) async {
     final amountCtrl = TextEditingController(
@@ -170,9 +171,7 @@ class StoreBalanceCard extends StatelessWidget {
                       AppFigure(
                         label: 'Balance',
                         value: Formatters.peso(b.balance),
-                        detail: b.balance <= 0
-                            ? 'Settled'
-                            : 'Payable at store',
+                        detail: b.balance <= 0 ? 'Settled' : 'Payable at store',
                         valueColor: b.balance > 0
                             ? AppColors.warning
                             : AppColors.success,

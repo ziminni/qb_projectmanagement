@@ -18,9 +18,7 @@ class ForgotPasswordViewModel extends ChangeNotifier with ActionRunner {
   Future<String?> requestReset(String email) async {
     _error = null;
     final trimmed = email.trim();
-    final error = await runAction(
-      () => _auth.requestPasswordReset(trimmed),
-    );
+    final error = await runAction(() => _auth.requestPasswordReset(trimmed));
     _error = error;
     if (error == null) {
       _sentTo = trimmed;

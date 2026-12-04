@@ -69,10 +69,12 @@ class ProjectWorkerRequest {
     requestedById: requestedById,
     requestedByName: requestedByName,
     reviewedById: reviewedById != null ? reviewedById() : this.reviewedById,
-    reviewedByName:
-        reviewedByName != null ? reviewedByName() : this.reviewedByName,
-    rejectionReason:
-        rejectionReason != null ? rejectionReason() : this.rejectionReason,
+    reviewedByName: reviewedByName != null
+        ? reviewedByName()
+        : this.reviewedByName,
+    rejectionReason: rejectionReason != null
+        ? rejectionReason()
+        : this.rejectionReason,
     workerId: workerId != null ? workerId() : this.workerId,
     createdAt: createdAt,
     updatedAt: DateTime.now(),

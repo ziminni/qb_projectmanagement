@@ -314,12 +314,8 @@ class _SystemSecurityPageState extends State<SystemSecurityPage> {
                                 helperText:
                                     'Updates live server lockout limit.',
                               ),
-                              validator: (v) => _intValidator(
-                                v,
-                                'Lockout threshold',
-                                1,
-                                20,
-                              ),
+                              validator: (v) =>
+                                  _intValidator(v, 'Lockout threshold', 1, 20),
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             Material(

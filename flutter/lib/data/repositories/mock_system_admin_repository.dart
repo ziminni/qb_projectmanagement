@@ -47,7 +47,9 @@ class MockSystemAdminRepository implements SystemAdminRepository {
       userEmail: 'maria@example.ph',
       userName: 'Maria Santos',
       action: 'login',
-      details: const {'roles': ['admin']},
+      details: const {
+        'roles': ['admin'],
+      },
       createdAt: DateTime.now().subtract(const Duration(hours: 2)),
     ),
     SecurityEvent(
@@ -66,7 +68,8 @@ class MockSystemAdminRepository implements SystemAdminRepository {
       id: 'cpms_backup_20261120_020000_a1b2c3',
       filename: 'cpms_backup_20261120_020000_a1b2c3.json.gz',
       sizeBytes: 48210,
-      sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      sha256:
+          'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
       createdAt: DateTime.now().subtract(const Duration(hours: 6)),
     ),
   ];
@@ -131,10 +134,8 @@ class MockSystemAdminRepository implements SystemAdminRepository {
   }
 
   @override
-  Future<BackupOverview> getBackups() async => BackupOverview(
-    backups: List.unmodifiable(_backups),
-    schedule: _schedule,
-  );
+  Future<BackupOverview> getBackups() async =>
+      BackupOverview(backups: List.unmodifiable(_backups), schedule: _schedule);
 
   @override
   Future<BackupSnapshot> createBackup() async {
@@ -144,7 +145,8 @@ class MockSystemAdminRepository implements SystemAdminRepository {
       id: id,
       filename: '$id.json.gz',
       sizeBytes: 51200,
-      sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
+      sha256:
+          '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
       createdAt: now,
     );
     _backups.insert(0, snap);
@@ -184,7 +186,8 @@ class MockSystemAdminRepository implements SystemAdminRepository {
         id: 'upload_${now.millisecondsSinceEpoch}',
         filename: filename,
         sizeBytes: bytes.length,
-        sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        sha256:
+            'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
         createdAt: now,
       ),
     );

@@ -198,7 +198,8 @@ class _SettingsSystemAppearanceSectionState
         // 2. Workspace Appearance card.
         _SystemCard(
           title: 'WORKSPACE APPEARANCE',
-          subtitle: 'Choose the background and surface contrast for this device.',
+          subtitle:
+              'Choose the background and surface contrast for this device.',
           cardBg: cardBg,
           borderColor: borderColor,
           fg: fg,
@@ -558,13 +559,14 @@ class _LivePreviewWorkspace extends StatelessWidget {
       AppAppearanceMode.light => const Color(0xFFF6F7F9),
       AppAppearanceMode.dark => const Color(0xFF121110),
     };
-    final innerCardBg =
-        isDarkPreview ? const Color(0xFF1C1B19) : Colors.white;
-    final previewBorder =
-        isDarkPreview ? const Color(0xFF32302B) : const Color(0xFFDED5C0);
+    final innerCardBg = isDarkPreview ? const Color(0xFF1C1B19) : Colors.white;
+    final previewBorder = isDarkPreview
+        ? const Color(0xFF32302B)
+        : const Color(0xFFDED5C0);
     final previewFg = isDarkPreview ? Colors.white : AppColors.textPrimary;
-    final previewMuted =
-        isDarkPreview ? const Color(0xFFB5AFA3) : AppColors.textSecondary;
+    final previewMuted = isDarkPreview
+        ? const Color(0xFFB5AFA3)
+        : AppColors.textSecondary;
     final accentColor = accent.primary;
     final finish = sidebarFinish;
     final btnFg = accent.onPrimary;
@@ -973,7 +975,8 @@ class _AppearanceOptionCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (selected) _CheckBadge(color: accent, onColor: _accentOn(accent)),
+                  if (selected)
+                    _CheckBadge(color: accent, onColor: _accentOn(accent)),
                 ],
               ),
               const SizedBox(height: 4),
@@ -1153,13 +1156,21 @@ class _SidebarFinishCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (selected) _CheckBadge(color: accent, onColor: _accentOn(accent)),
+                        if (selected)
+                          _CheckBadge(
+                            color: accent,
+                            onColor: _accentOn(accent),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 3),
                     Text(
                       finish.description,
-                      style: TextStyle(fontSize: 12, height: 1.35, color: muted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.35,
+                        color: muted,
+                      ),
                     ),
                   ],
                 ),
@@ -1227,9 +1238,7 @@ class _DisplayComfortChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: selected
-                      ? selectedFg.withValues(alpha: 0.78)
-                      : muted,
+                  color: selected ? selectedFg.withValues(alpha: 0.78) : muted,
                 ),
               ),
             ],

@@ -13,7 +13,9 @@ class HttpSystemAdminRepository implements SystemAdminRepository {
 
   @override
   Future<SecurityOverview> getSecurityOverview() async =>
-      SecurityOverview.fromJson(jsonObject(await _client.get('system/security/')));
+      SecurityOverview.fromJson(
+        jsonObject(await _client.get('system/security/')),
+      );
 
   @override
   Future<void> revokeSession(int sessionId) async {

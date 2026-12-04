@@ -94,8 +94,7 @@ class SecurityPolicy {
     minPasswordLength: (json['min_password_length'] as num?)?.toInt() ?? 8,
     idleTimeoutMinutes: (json['idle_timeout_minutes'] as num?)?.toInt() ?? 30,
     maxFailedLogins: (json['max_failed_logins'] as num?)?.toInt() ?? 5,
-    requireManagerOverride:
-        json['require_manager_override'] as bool? ?? true,
+    requireManagerOverride: json['require_manager_override'] as bool? ?? true,
     updatedAt: JsonUtils.toDateOrNull(json['updated_at']),
   );
 

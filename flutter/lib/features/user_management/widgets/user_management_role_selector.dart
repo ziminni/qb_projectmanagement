@@ -112,10 +112,7 @@ class _AllRolesHint extends StatelessWidget {
 }
 
 class _SelectedRolePermissions extends StatelessWidget {
-  const _SelectedRolePermissions({
-    required this.role,
-    required this.textTheme,
-  });
+  const _SelectedRolePermissions({required this.role, required this.textTheme});
 
   final AppRole role;
   final TextTheme textTheme;
@@ -141,10 +138,7 @@ class _SelectedRolePermissions extends StatelessWidget {
             runSpacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                role.label,
-                style: textTheme.titleSmall,
-              ),
+              Text(role.label, style: textTheme.titleSmall),
               role.seesFinance
                   ? AppStatusChip(
                       label: role.managesFinance

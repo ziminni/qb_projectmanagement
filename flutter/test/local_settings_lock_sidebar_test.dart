@@ -109,6 +109,20 @@ void main() {
               displayComfort: DisplayComfort.standard,
             );
             final theme = AppTheme.forSettings(service);
+            final shadLight = AppTheme.shadForSettings(
+              service,
+              Brightness.light,
+            );
+            final shadDark = AppTheme.shadForSettings(service, Brightness.dark);
+            expect(shadLight.colorScheme.primary, accent.primary);
+            expect(
+              contrastRatio(
+                shadDark.colorScheme.primaryForeground,
+                shadDark.colorScheme.primary,
+              ),
+              greaterThanOrEqualTo(4.0),
+              reason: '${accent.label} shad dark primary contrast',
+            );
             expect(
               contrastRatio(
                 theme.colorScheme.onSurface,
@@ -140,7 +154,10 @@ void main() {
     // Header has no Account profile menu or Lock screen button; sidebar footer has Settings + Log out.
     expect(find.byTooltip('Account'), findsNothing);
     expect(find.byTooltip('Lock screen'), findsNothing);
-    expect(find.byKey(const ValueKey('sidebar-pinned-settings')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('sidebar-pinned-settings')),
+      findsOneWidget,
+    );
     expect(find.byTooltip('Log out'), findsOneWidget);
 
     // Default collapsed: icon-only rail (no item labels, no collapse button, no edge arrow).
@@ -199,89 +216,94 @@ void main() {
     expect(tester.getSize(find.byType(AppSidebar)).width, AppSidebar.fullWidth);
   });
 
-  testWidgets('System settings previews draft changes and saves/cancels via floating bar', (
-    tester,
-  ) async {
-    await pumpApp(tester, size: const Size(1400, 900));
-    await signInAs(tester, 'maria@example.ph');
+  testWidgets(
+    'System settings previews draft changes and saves/cancels via floating bar',
+    (tester) async {
+      await pumpApp(tester, size: const Size(1400, 900));
+      await signInAs(tester, 'maria@example.ph');
 
-    await goTo(tester, '/admin/settings?section=system');
-    expect(find.text('Display & startup'), findsNothing);
-    expect(find.text('Security & lock'), findsNothing);
-    expect(find.byKey(const ValueKey('system-settings-preview')), findsOneWidget);
-    expect(find.text('LIVE PREVIEW'), findsOneWidget);
-    expect(find.text('WORKSPACE APPEARANCE'), findsOneWidget);
-    expect(find.text('ACCENT PALETTE'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('system-settings-floating-bar')),
-      findsNothing,
-    );
+      await goTo(tester, '/admin/settings?section=system');
+      expect(find.text('Display & startup'), findsNothing);
+      expect(find.text('Security & lock'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('system-settings-preview')),
+        findsOneWidget,
+      );
+      expect(find.text('LIVE PREVIEW'), findsOneWidget);
+      expect(find.text('WORKSPACE APPEARANCE'), findsOneWidget);
+      expect(find.text('ACCENT PALETTE'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('system-settings-floating-bar')),
+        findsNothing,
+      );
 
-    // Selecting a theme updates the live preview only (does NOT apply yet) and
-    // reveals the floating Cancel / Save changes bar.
-    await tester.tap(find.text('Obsidian Dark'));
-    await tester.pumpAndSettle();
-    expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.warm);
-    expect(find.text('OBSIDIAN DARK · QUEEN BRASS'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('system-settings-floating-bar')),
-      findsOneWidget,
-    );
+      // Selecting a theme updates the live preview only (does NOT apply yet) and
+      // reveals the floating Cancel / Save changes bar.
+      await tester.tap(find.text('Obsidian Dark'));
+      await tester.pumpAndSettle();
+      expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.warm);
+      expect(find.text('OBSIDIAN DARK · QUEEN BRASS'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('system-settings-floating-bar')),
+        findsOneWidget,
+      );
 
-    // Cancel reverts preview and dismisses floating bar.
-    await tester.tap(find.byKey(const ValueKey('system-settings-cancel')));
-    await tester.pumpAndSettle();
-    expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.warm);
-    expect(find.text('WARM CREAM · QUEEN BRASS'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('system-settings-floating-bar')),
-      findsNothing,
-    );
+      // Cancel reverts preview and dismisses floating bar.
+      await tester.tap(find.byKey(const ValueKey('system-settings-cancel')));
+      await tester.pumpAndSettle();
+      expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.warm);
+      expect(find.text('WARM CREAM · QUEEN BRASS'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('system-settings-floating-bar')),
+        findsNothing,
+      );
 
-    // Select again and Save changes -> applies live theme.
-    await tester.tap(find.text('Obsidian Dark'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('system-settings-save')));
-    await tester.pumpAndSettle();
-    expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.dark);
-    expect(
-      find.byKey(const ValueKey('system-settings-floating-bar')),
-      findsNothing,
-    );
+      // Select again and Save changes -> applies live theme.
+      await tester.tap(find.text('Obsidian Dark'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('system-settings-save')));
+      await tester.pumpAndSettle();
+      expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.dark);
+      expect(
+        find.byKey(const ValueKey('system-settings-floating-bar')),
+        findsNothing,
+      );
 
-    // Reset default stages defaults in preview, then Save changes applies them.
-    await tester.tap(find.byKey(const ValueKey('system-settings-reset')));
-    await tester.pumpAndSettle();
-    expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.dark);
-    expect(
-      find.byKey(const ValueKey('system-settings-floating-bar')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey('system-settings-save')));
-    await tester.pumpAndSettle();
-    expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.warm);
-  });
+      // Reset default stages defaults in preview, then Save changes applies them.
+      await tester.tap(find.byKey(const ValueKey('system-settings-reset')));
+      await tester.pumpAndSettle();
+      expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.dark);
+      expect(
+        find.byKey(const ValueKey('system-settings-floating-bar')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('system-settings-save')));
+      await tester.pumpAndSettle();
+      expect(getIt<LocalSettingsService>().appearance, AppAppearanceMode.warm);
+    },
+  );
 
-  testWidgets('clicking an approval row shows Back button and returns to Approvals', (
-    tester,
-  ) async {
-    await pumpApp(tester, size: const Size(1400, 900));
-    await signInAs(tester, 'ramon@example.ph');
+  testWidgets(
+    'clicking an approval row shows Back button and returns to Approvals',
+    (tester) async {
+      await pumpApp(tester, size: const Size(1400, 900));
+      await signInAs(tester, 'ramon@example.ph');
 
-    await goTo(tester, '/approvals');
-    expect(find.text('Back'), findsNothing);
+      await goTo(tester, '/approvals');
+      expect(find.text('Back'), findsNothing);
 
-    // Tap the first approval row (e.g. a linked destination like To-do verification or Daily report).
-    await tester.tap(find.byType(ListTile).first);
-    await tester.pumpAndSettle();
+      // Tap the first approval row (e.g. a linked destination like To-do verification or Daily report).
+      await tester.tap(find.byType(ListTile).first);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Back'), findsOneWidget);
-    await tester.tap(find.text('Back'));
-    await tester.pumpAndSettle();
-    expect(find.text('Approvals'), findsOneWidget);
-    expect(
-      find.text('Everything waiting for your decision, grouped by type.'),
-      findsNothing,
-    );
-  });
+      expect(find.text('Back'), findsOneWidget);
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+      expect(find.text('Approvals'), findsOneWidget);
+      expect(
+        find.text('Everything waiting for your decision, grouped by type.'),
+        findsNothing,
+      );
+    },
+  );
 }

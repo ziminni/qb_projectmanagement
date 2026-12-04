@@ -277,8 +277,7 @@ class _LoginDialogState extends State<LoginDialog> {
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
                     ),
-                    onPressed: () =>
-                        setState(() => _obscureNew = !_obscureNew),
+                    onPressed: () => setState(() => _obscureNew = !_obscureNew),
                   ),
                 ),
                 validator: AuthRules.validateNewPassword,
@@ -522,7 +521,8 @@ class _LoginDialogState extends State<LoginDialog> {
                   obscureText: _obscureReset,
                   decoration: InputDecoration(
                     labelText: 'New password',
-                    helperText: 'At least 8 characters with a letter and a digit',
+                    helperText:
+                        'At least 8 characters with a letter and a digit',
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
                       icon: Icon(

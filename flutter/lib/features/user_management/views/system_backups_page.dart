@@ -364,7 +364,8 @@ class _SystemBackupsPageState extends State<SystemBackupsPage> {
                       child: AppSectionCard(
                         title: 'Automated backup schedule',
                         icon: Icons.schedule_outlined,
-                        subtitle: 'Controls automated runs and snapshot pruning',
+                        subtitle:
+                            'Controls automated runs and snapshot pruning',
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [

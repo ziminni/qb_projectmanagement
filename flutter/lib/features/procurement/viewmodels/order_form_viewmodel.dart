@@ -253,9 +253,8 @@ class OrderFormViewModel extends ChangeNotifier with ActionRunner {
     int byName(StoreProduct a, StoreProduct b) =>
         a.name.toLowerCase().compareTo(b.name.toLowerCase());
     if (asked.isEmpty) return [...allProducts]..sort(byName);
-    final scored = [
-      for (final p in allProducts) (p: p, s: score(p)),
-    ]..sort((a, b) => b.s != a.s ? b.s - a.s : byName(a.p, b.p));
+    final scored = [for (final p in allProducts) (p: p, s: score(p))]
+      ..sort((a, b) => b.s != a.s ? b.s - a.s : byName(a.p, b.p));
     final hits = [
       for (final r in scored)
         if (r.s > 0) r.p,

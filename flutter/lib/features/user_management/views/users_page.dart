@@ -151,7 +151,9 @@ class _UsersPageState extends State<UsersPage> {
                           decoration: BoxDecoration(
                             color: isDark
                                 ? cs.surfaceContainer
-                                : cs.surfaceContainerLow.withValues(alpha: 0.65),
+                                : cs.surfaceContainerLow.withValues(
+                                    alpha: 0.65,
+                                  ),
                             border: Border(
                               bottom: BorderSide(color: cs.outlineVariant),
                             ),
@@ -985,10 +987,7 @@ class _StatusBadge extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: AppRadii.pillAll,
-      ),
+      decoration: BoxDecoration(color: bg, borderRadius: AppRadii.pillAll),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1022,21 +1021,26 @@ class _RoleChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final (fg, bg) = switch (role) {
-      AppRole.admin => isDark
-          ? (const Color(0xFFF3DFA6), const Color(0x2EAC934F))
-          : (AppColors.brandBlack, AppColors.brandGoldLight),
-      AppRole.owner => isDark
-          ? (const Color(0xFFE1C684), const Color(0x24AC934F))
-          : (AppColors.brandGoldText, AppColors.selected),
-      AppRole.accountant => isDark
-          ? (const Color(0xFF6EE7B7), const Color(0x2210B981))
-          : (AppColors.success, AppColors.successContainer),
-      AppRole.siteEngineer => isDark
-          ? (const Color(0xFFFDBA74), const Color(0x26EA580C))
-          : (AppColors.warning, AppColors.warningContainer),
-      AppRole.client => isDark
-          ? (const Color(0xFFD6D3D1), const Color(0x2678716C))
-          : (AppColors.textSecondary, AppColors.surfaceMuted),
+      AppRole.admin =>
+        isDark
+            ? (const Color(0xFFF3DFA6), const Color(0x2EAC934F))
+            : (AppColors.brandBlack, AppColors.brandGoldLight),
+      AppRole.owner =>
+        isDark
+            ? (const Color(0xFFE1C684), const Color(0x24AC934F))
+            : (AppColors.brandGoldText, AppColors.selected),
+      AppRole.accountant =>
+        isDark
+            ? (const Color(0xFF6EE7B7), const Color(0x2210B981))
+            : (AppColors.success, AppColors.successContainer),
+      AppRole.siteEngineer =>
+        isDark
+            ? (const Color(0xFFFDBA74), const Color(0x26EA580C))
+            : (AppColors.warning, AppColors.warningContainer),
+      AppRole.client =>
+        isDark
+            ? (const Color(0xFFD6D3D1), const Color(0x2678716C))
+            : (AppColors.textSecondary, AppColors.surfaceMuted),
     };
     return _MiniPill(label: role.label, foreground: fg, background: bg);
   }

@@ -38,8 +38,7 @@ class MaterialRequestItem {
 
   bool get isCovered => purchaseOrderId != null;
   bool get isPlanned => plannedMaterialId != null;
-  bool get isOverPlan =>
-      plannedQty != null && quantity > plannedQty! + 0.0001;
+  bool get isOverPlan => plannedQty != null && quantity > plannedQty! + 0.0001;
 
   MaterialRequestItem coveredBy(int? orderId) => MaterialRequestItem(
     id: id,

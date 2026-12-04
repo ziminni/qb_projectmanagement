@@ -443,10 +443,7 @@ void main() {
       plannedPicker,
       200,
       scrollable: find
-          .descendant(
-            of: find.byType(Form),
-            matching: find.byType(Scrollable),
-          )
+          .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
           .first,
     );
     await tester.pumpAndSettle();

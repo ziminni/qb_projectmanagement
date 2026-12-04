@@ -304,16 +304,19 @@ void main() {
       expect(vm.total, 5200);
     });
 
-    test('re-matching replaces the earlier product: one line, one cover', () async {
-      final vm = await loaded();
-      vm.match(askedCement(), nails);
+    test(
+      're-matching replaces the earlier product: one line, one cover',
+      () async {
+        final vm = await loaded();
+        vm.match(askedCement(), nails);
 
-      vm.match(askedCement(), cementProduct);
+        vm.match(askedCement(), cementProduct);
 
-      expect(vm.lines, hasLength(1));
-      expect(vm.lines.single.materialId, 1);
-      expect(vm.covers, {1});
-    });
+        expect(vm.lines, hasLength(1));
+        expect(vm.lines.single.materialId, 1);
+        expect(vm.covers, {1});
+      },
+    );
 
     test('unmatch removes the line and the cover', () async {
       final vm = await loaded();

@@ -167,7 +167,8 @@ class VariationOrder {
     status: VariationOrderStatus.fromJson(json['status']),
     workStartDate: JsonUtils.toDateOrNull(json['work_start_date']),
     workEndDate: JsonUtils.toDateOrNull(json['work_end_date']),
-    revisedSchedule: json['revised_schedule'] is Map<String, dynamic> &&
+    revisedSchedule:
+        json['revised_schedule'] is Map<String, dynamic> &&
             (json['revised_schedule'] as Map<String, dynamic>).isNotEmpty
         ? json['revised_schedule'] as Map<String, dynamic>
         : null,

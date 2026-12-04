@@ -43,8 +43,7 @@ class MockEquipmentRepository implements EquipmentRepository {
       if (projectIds != null && !projectIds.contains(b.projectId)) return false;
       if (status != null && b.status != status) return false;
       return true;
-    }).toList()
-      ..sort((a, b) => b.id.compareTo(a.id));
+    }).toList()..sort((a, b) => b.id.compareTo(a.id));
   }
 
   @override

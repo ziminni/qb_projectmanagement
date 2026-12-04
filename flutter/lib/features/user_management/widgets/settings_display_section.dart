@@ -58,7 +58,8 @@ class _SettingsDisplaySectionState extends State<SettingsDisplaySection> {
                   'Show tighter row spacing in tables and lists.',
                 ),
                 value: _prefs.compactDensity,
-                onChanged: (v) => _prefs.update(() => _prefs.compactDensity = v),
+                onChanged: (v) =>
+                    _prefs.update(() => _prefs.compactDensity = v),
               ),
               const SizedBox(height: AppSpacing.md),
               DropdownButtonFormField<String>(

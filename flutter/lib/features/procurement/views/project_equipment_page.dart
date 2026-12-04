@@ -146,10 +146,8 @@ class _ProjectEquipmentPageState extends State<ProjectEquipmentPage> {
     return rows;
   }
 
-  double get _dupaEquipmentBudget => _categories.fold<double>(
-    0,
-    (sum, c) => sum + (c.equipmentBudget ?? 0),
-  );
+  double get _dupaEquipmentBudget =>
+      _categories.fold<double>(0, (sum, c) => sum + (c.equipmentBudget ?? 0));
 
   List<EquipmentBorrow> get _visibleBorrows => _borrows.where((b) {
     if (_statusFilter != null && b.status != _statusFilter) return false;
@@ -626,9 +624,7 @@ class _EquipmentBorrowRow extends StatelessWidget {
               border: Border.all(color: cs.outlineVariant),
             ),
             child: Icon(
-              isOwned
-                  ? Icons.handyman_outlined
-                  : Icons.local_shipping_outlined,
+              isOwned ? Icons.handyman_outlined : Icons.local_shipping_outlined,
               size: 19,
               color: isOwned ? AppColors.brandGoldText : cs.onSurfaceVariant,
             ),
@@ -712,10 +708,7 @@ class _EquipmentBorrowRow extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     'Return note: ${borrow.returnNotes}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: cs.onSurfaceVariant,
-                    ),
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
                 ],
               ],
@@ -991,9 +984,8 @@ class _BorrowEquipmentDialogState extends State<_BorrowEquipmentDialog> {
                             : 'e.g. Boom Truck, Backhoe, Generator',
                         suffixIcon: isOwned && _ownedCatalog.isNotEmpty
                             ? TextButton(
-                                onPressed: () => setState(
-                                  () => _useCustomOwnedName = false,
-                                ),
+                                onPressed: () =>
+                                    setState(() => _useCustomOwnedName = false),
                                 child: const Text('Pick from list'),
                               )
                             : null,
@@ -1086,9 +1078,8 @@ class _BorrowEquipmentDialogState extends State<_BorrowEquipmentDialog> {
                   if (widget.categories.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.md),
                     DropdownButtonFormField<int?>(
-                      initialValue: widget.categories.any(
-                            (c) => c.id == _categoryId,
-                          )
+                      initialValue:
+                          widget.categories.any((c) => c.id == _categoryId)
                           ? _categoryId
                           : null,
                       isExpanded: true,
@@ -1298,10 +1289,9 @@ class _ReturnEquipmentDialogState extends State<_ReturnEquipmentDialog> {
         FilledButton.icon(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
-            Navigator.of(context).pop((
-              condition: _condition,
-              notes: _notesCtrl.text.trim(),
-            ));
+            Navigator.of(
+              context,
+            ).pop((condition: _condition, notes: _notesCtrl.text.trim()));
           },
           icon: const Icon(Icons.assignment_return_outlined, size: 18),
           label: const Text('Confirm return'),

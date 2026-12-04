@@ -107,9 +107,10 @@ class _UserFormPageState extends State<UserFormPage> {
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       'Email error: ${_vm.emailError}',
-                      style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(dialogContext).colorScheme.error,
-                      ),
+                      style: Theme.of(dialogContext).textTheme.bodySmall
+                          ?.copyWith(
+                            color: Theme.of(dialogContext).colorScheme.error,
+                          ),
                     ),
                   ],
                   const SizedBox(height: AppSpacing.md),

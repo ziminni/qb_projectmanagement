@@ -219,9 +219,7 @@ class _EquipmentTile extends StatelessWidget {
           AppStatusChip(
             label: _ownershipLabel(e.ownership),
             foreground: owned ? AppColors.brandGoldText : AppColors.info,
-            background: owned
-                ? AppColors.selected
-                : AppColors.surfaceSunken,
+            background: owned ? AppColors.selected : AppColors.surfaceSunken,
           ),
           const SizedBox(width: AppSpacing.sm),
           IconButton(

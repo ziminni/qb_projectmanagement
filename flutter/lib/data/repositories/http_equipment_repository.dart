@@ -96,10 +96,7 @@ class HttpEquipmentRepository implements EquipmentRepository {
   }) async {
     final data = await _client.post(
       'project-equipment-borrows/$id/mark-returned/',
-      body: {
-        'condition': condition.apiValue,
-        'notes': notes,
-      },
+      body: {'condition': condition.apiValue, 'notes': notes},
     );
     return EquipmentBorrow.fromJson(jsonObject(data));
   }

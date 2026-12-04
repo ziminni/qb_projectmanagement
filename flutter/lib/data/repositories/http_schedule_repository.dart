@@ -229,10 +229,7 @@ class HttpScheduleRepository implements ScheduleRepository {
       if (sheetName != null && sheetName.isNotEmpty) 'sheet': sheetName,
     });
     final data = jsonObject(
-      await _client.post(
-        'projects/$projectId/import-dupa/',
-        body: form,
-      ),
+      await _client.post('projects/$projectId/import-dupa/', body: form),
     );
     return DupaImportPreview.fromJson(data);
   }
@@ -256,10 +253,7 @@ class HttpScheduleRepository implements ScheduleRepository {
         'sheet_category_map': jsonEncode(sheetCategoryMap),
     });
     final data = jsonObject(
-      await _client.post(
-        'projects/$projectId/import-dupa/',
-        body: form,
-      ),
+      await _client.post('projects/$projectId/import-dupa/', body: form),
     );
     return DupaImportResult.fromJson(data);
   }

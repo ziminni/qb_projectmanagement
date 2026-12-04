@@ -89,9 +89,7 @@ void main() {
     await pumpApp(tester);
     await signInAs(tester, 'elena@example.ph');
     expect(find.text('Continue as'), findsOneWidget);
-    await tester.tap(
-      find.widgetWithText(OutlinedButton, 'Foreman'),
-    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Foreman'));
     await tester.pumpAndSettle();
     expect(find.text('My sites'), findsWidgets);
 

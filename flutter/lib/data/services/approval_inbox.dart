@@ -46,8 +46,7 @@ class ApprovalItem {
   /// Batch of record IDs when multiple requests are grouped into a single inbox row.
   final List<int> entityIds;
 
-  List<int> get effectiveIds =>
-      entityIds.isNotEmpty ? entityIds : [?entityId];
+  List<int> get effectiveIds => entityIds.isNotEmpty ? entityIds : [?entityId];
 
   bool get isBulk => effectiveIds.length > 1;
   final int? projectId;

@@ -42,14 +42,17 @@ void main() {
   });
 
   group('repository mode', () {
-    test('defaults to live HTTP repositories on flutter run and mocks in flutter test', () {
-      // Inside `flutter test` (`FLUTTER_TEST=true`) mocks stay the default so
-      // unit/widget tests never hit a server unless `USE_API=true` is passed.
-      expect(useApi, isFalse);
-      // On `flutter run` (`isTest: false`), HTTP repositories are the default.
-      expect(resolveUseApi(configured: '', isTest: false), isTrue);
-      expect(resolveUseApi(configured: 'false', isTest: false), isFalse);
-      expect(resolveUseApi(configured: 'true', isTest: true), isTrue);
-    });
+    test(
+      'defaults to live HTTP repositories on flutter run and mocks in flutter test',
+      () {
+        // Inside `flutter test` (`FLUTTER_TEST=true`) mocks stay the default so
+        // unit/widget tests never hit a server unless `USE_API=true` is passed.
+        expect(useApi, isFalse);
+        // On `flutter run` (`isTest: false`), HTTP repositories are the default.
+        expect(resolveUseApi(configured: '', isTest: false), isTrue);
+        expect(resolveUseApi(configured: 'false', isTest: false), isFalse);
+        expect(resolveUseApi(configured: 'true', isTest: true), isTrue);
+      },
+    );
   });
 }

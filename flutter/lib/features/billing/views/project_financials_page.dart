@@ -118,7 +118,8 @@ class ProjectFinancialsPage extends StatelessWidget {
                       AppFigure(
                         label: 'Retention held',
                         value: Formatters.peso(vm.retentionHeld),
-                        detail: '${p.retentionPct.toStringAsFixed(0)}% retention',
+                        detail:
+                            '${p.retentionPct.toStringAsFixed(0)}% retention',
                       ),
                       if (r != null)
                         AppFigure(
@@ -252,9 +253,9 @@ class ProjectFinancialsPage extends StatelessWidget {
                     ListTile(
                       title: Text(
                         Formatters.peso(pay.amount),
-                        style: Theme.of(context).textTheme.titleSmall?.merge(
-                          AppTextStyles.numeric,
-                        ),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.titleSmall?.merge(AppTextStyles.numeric),
                       ),
                       subtitle: Text(
                         '${Formatters.date(pay.paidOn)} · ${pay.method.label}',

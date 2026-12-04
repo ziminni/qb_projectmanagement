@@ -128,9 +128,7 @@ class BillingCostTable extends StatelessWidget {
                   ),
                   DataCell(Text(p(report.totalBudget), style: boldNumStyle)),
                   DataCell(Text(p(c.total), style: boldNumStyle)),
-                  DataCell(
-                    variance(report.totalBudget - c.total, bold: true),
-                  ),
+                  DataCell(variance(report.totalBudget - c.total, bold: true)),
                   DataCell(
                     SizedBox(
                       width: 130,

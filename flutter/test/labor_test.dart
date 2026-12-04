@@ -33,35 +33,43 @@ void main() {
     ),
   );
 
-  test('pay = rate × days, less cash advances (no OT or statutory deductions)', () {
-    const worker = Worker(id: 1, fullName: 'X', trade: 'Mason', dailyRate: 750);
-    Attendance a(int day, AttendanceStatus s, [double ot = 0]) => Attendance(
-      id: day,
-      projectId: 1,
-      workerId: 1,
-      workDate: DateTime(2026, 10, day),
-      status: s,
-      overtimeHours: ot,
-      recordedBy: 4,
-    );
-    final line = computePayrollLine(
-      payrollPeriodId: 1,
-      worker: worker,
-      attendance: [
-        for (var d = 1; d <= 5; d++) a(d, AttendanceStatus.present),
-        a(6, AttendanceStatus.halfDay, 4),
-        a(7, AttendanceStatus.absent),
-      ],
-      cashAdvance: 500,
-    );
-    expect(line.daysWorked, 5.5);
-    expect(line.overtimePay, 0);
-    expect(line.grossPay, 4125.0);
-    expect(line.sss, 0);
-    expect(line.philhealth, 0);
-    expect(line.pagibig, 0);
-    expect(line.netPay, closeTo(4125.0 - 500, 0.001));
-  });
+  test(
+    'pay = rate × days, less cash advances (no OT or statutory deductions)',
+    () {
+      const worker = Worker(
+        id: 1,
+        fullName: 'X',
+        trade: 'Mason',
+        dailyRate: 750,
+      );
+      Attendance a(int day, AttendanceStatus s, [double ot = 0]) => Attendance(
+        id: day,
+        projectId: 1,
+        workerId: 1,
+        workDate: DateTime(2026, 10, day),
+        status: s,
+        overtimeHours: ot,
+        recordedBy: 4,
+      );
+      final line = computePayrollLine(
+        payrollPeriodId: 1,
+        worker: worker,
+        attendance: [
+          for (var d = 1; d <= 5; d++) a(d, AttendanceStatus.present),
+          a(6, AttendanceStatus.halfDay, 4),
+          a(7, AttendanceStatus.absent),
+        ],
+        cashAdvance: 500,
+      );
+      expect(line.daysWorked, 5.5);
+      expect(line.overtimePay, 0);
+      expect(line.grossPay, 4125.0);
+      expect(line.sss, 0);
+      expect(line.philhealth, 0);
+      expect(line.pagibig, 0);
+      expect(line.netPay, closeTo(4125.0 - 500, 0.001));
+    },
+  );
 
   group('attendance', () {
     AttendanceEntry present(int w) =>
@@ -279,60 +287,66 @@ void main() {
     expect(find.text('No pending laborer requests.'), findsOneWidget);
   });
 
-  test('worker cash advance balance auto-deducts on payroll and carries over remainder', () async {
-    // Worker 8 is in period 3 (project 2). Give them a balance larger than
-    // one period's pay so the full period gross is deducted and the remainder
-    // stays on their balance for the next payday.
-    final initialLines = await repo.getLines(3);
-    final gross = initialLines.firstWhere((l) => l.workerId == 8).grossPay;
-    await repo.addWorkerCashAdvance(8, gross + 750);
+  test(
+    'worker cash advance balance auto-deducts on payroll and carries over remainder',
+    () async {
+      // Worker 8 is in period 3 (project 2). Give them a balance larger than
+      // one period's pay so the full period gross is deducted and the remainder
+      // stays on their balance for the next payday.
+      final initialLines = await repo.getLines(3);
+      final gross = initialLines.firstWhere((l) => l.workerId == 8).grossPay;
+      await repo.addWorkerCashAdvance(8, gross + 750);
 
-    // Preview automatically applies min(balance, gross).
-    final preview = await repo.getLines(3);
-    final line = preview.firstWhere((l) => l.workerId == 8);
-    expect(line.cashAdvance, gross);
-    expect(line.netPay, 0);
+      // Preview automatically applies min(balance, gross).
+      final preview = await repo.getLines(3);
+      final line = preview.firstWhere((l) => l.workerId == 8);
+      expect(line.cashAdvance, gross);
+      expect(line.netPay, 0);
 
-    // Verify & process period 3 -> balance decreases by deducted amount.
-    await repo.verifyPeriod(3, userId: 3);
-    await repo.processPeriod(3, userId: 6);
-    final afterWorker = (await repo.getWorkers()).firstWhere((w) => w.id == 8);
-    expect(afterWorker.cashAdvanceBalance, closeTo(750, 0.001));
-  });
+      // Verify & process period 3 -> balance decreases by deducted amount.
+      await repo.verifyPeriod(3, userId: 3);
+      await repo.processPeriod(3, userId: 6);
+      final afterWorker = (await repo.getWorkers()).firstWhere(
+        (w) => w.id == 8,
+      );
+      expect(afterWorker.cashAdvanceBalance, closeTo(750, 0.001));
+    },
+  );
 
-  testWidgets('adding a worker saves the inputted daily rate as payroll basis', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await signInAs(tester, 'liza@example.ph');
-    await goTo(tester, '/workers');
+  testWidgets(
+    'adding a worker saves the inputted daily rate as payroll basis',
+    (tester) async {
+      await pumpApp(tester);
+      await signInAs(tester, 'liza@example.ph');
+      await goTo(tester, '/workers');
 
-    await tester.tap(find.text('Add worker'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Add worker'));
+      await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Full name'),
-      'Marco Santos',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Address'),
-      'Lipa City',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Phone number'),
-      '09171112222',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Daily rate'),
-      '680',
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full name'),
+        'Marco Santos',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Address'),
+        'Lipa City',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Phone number'),
+        '09171112222',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Daily rate'),
+        '680',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
 
-    final workers = await getIt<LaborRepository>().getWorkers();
-    final added = workers.firstWhere((w) => w.fullName == 'Marco Santos');
-    expect(added.dailyRate, 680);
-  });
+      final workers = await getIt<LaborRepository>().getWorkers();
+      final added = workers.firstWhere((w) => w.fullName == 'Marco Santos');
+      expect(added.dailyRate, 680);
+    },
+  );
 
   testWidgets(
     'bulk laborer requests group into one approval row with multi-select modal',

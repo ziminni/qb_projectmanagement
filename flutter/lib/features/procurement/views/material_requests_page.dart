@@ -118,7 +118,8 @@ class MaterialRequestsPage extends StatelessWidget {
                     ],
                     if (vm.canCreate)
                       FilledButton.icon(
-                        onPressed: () => context.go(AppRoutes.materialRequestNew),
+                        onPressed: () =>
+                            context.go(AppRoutes.materialRequestNew),
                         icon: const Icon(Icons.add, size: 18),
                         label: const Text('New request'),
                       ),

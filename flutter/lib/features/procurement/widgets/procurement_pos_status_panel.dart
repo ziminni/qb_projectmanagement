@@ -60,7 +60,9 @@ class ProcurementPosStatusPanel extends StatelessWidget {
           if (status != null) ...[
             Text(
               status.statusSentence,
-              style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              style: textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             if (hasStoreStatus && status.syncStatus == 'pending_sync') ...[
               const SizedBox(height: AppSpacing.xs),
