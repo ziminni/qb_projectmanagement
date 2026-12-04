@@ -1,126 +1,124 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_radii.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
 import '../../../core/constants/app_spacing.dart';
 
 /// One step of the project wizard.
 typedef WizardStep = ({String title, String subtitle, IconData icon});
 
-/// The wizard's progress: a vertical list with descriptions on wide
-/// screens, a compact row of numbered dots on phones. Finished steps can be
-/// tapped to go back.
+/// Horizontal stepper above the form. Wide screens show each step's title
+/// joined by hairlines; phones show numbered dots and the current title.
+/// Finished steps can be tapped to go back.
 class ProjectsWizardSteps extends StatelessWidget {
   const ProjectsWizardSteps({
     super.key,
     required this.steps,
     required this.current,
     required this.onTap,
-    this.vertical = true,
+    this.compact = false,
   });
 
   final List<WizardStep> steps;
   final int current;
   final ValueChanged<int> onTap;
-  final bool vertical;
+  final bool compact;
 
-  Widget _dot(int i) {
+  Widget _dot(BuildContext context, int i) {
+    final cs = ShadTheme.of(context).colorScheme;
     final done = i < current;
     final active = i == current;
-    return Container(
-      width: 28,
-      height: 28,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      width: 26,
+      height: 26,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: done
-            ? AppColors.primary
-            : active
-            ? AppColors.surface
-            : AppColors.surfaceSunken,
-        border: Border.all(
-          color: done || active ? AppColors.primary : AppColors.border,
-          width: active ? 1.5 : 1,
-        ),
+        color: done || active ? cs.primary : cs.background,
+        border: Border.all(color: done || active ? cs.primary : cs.border),
       ),
       child: done
-          ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+          ? Icon(LucideIcons.check, size: 14, color: cs.primaryForeground)
           : Text(
               '${i + 1}',
               style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 12.5,
-                color: active ? AppColors.primary : AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                color: active ? cs.primaryForeground : cs.mutedForeground,
               ),
             ),
     );
   }
 
+  Widget _line(BuildContext context, int i) {
+    final cs = ShadTheme.of(context).colorScheme;
+    return Expanded(
+      child: Container(
+        height: 1,
+        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        color: i <= current ? cs.primary : cs.border,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    if (!vertical) {
-      return Row(
+    final theme = ShadTheme.of(context);
+    final cs = theme.colorScheme;
+    final textTheme = theme.textTheme;
+
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (i, _) in steps.indexed) ...[
-            if (i > 0)
-              Expanded(
-                child: Container(
-                  height: 2,
-                  color: i <= current ? AppColors.primary : AppColors.border,
+          Row(
+            children: [
+              for (final (i, _) in steps.indexed) ...[
+                if (i > 0) _line(context, i),
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: i < current ? () => onTap(i) : null,
+                  child: _dot(context, i),
                 ),
-              ),
-            InkWell(
-              customBorder: const CircleBorder(),
-              onTap: i < current ? () => onTap(i) : null,
-              child: _dot(i),
-            ),
-          ],
+              ],
+            ],
+          ),
         ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+
+    return Row(
       children: [
-        for (final (i, s) in steps.indexed)
+        for (final (i, s) in steps.indexed) ...[
+          if (i > 0) _line(context, i),
           InkWell(
-            borderRadius: AppRadii.mdAll,
+            borderRadius: BorderRadius.circular(20),
             onTap: i < current ? () => onTap(i) : null,
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                borderRadius: AppRadii.mdAll,
-                color: i == current ? AppColors.surfaceSunken : null,
-                border: i == current
-                    ? Border.all(color: AppColors.border)
-                    : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
+                vertical: AppSpacing.xs,
               ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _dot(i),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s.title,
-                          style: textTheme.titleSmall?.copyWith(
-                            color: i > current
-                                ? AppColors.textSecondary
-                                : AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(s.subtitle, style: textTheme.bodySmall),
-                      ],
+                  _dot(context, i),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    s.title,
+                    style: textTheme.small.copyWith(
+                      fontWeight: i == current
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: i > current ? cs.mutedForeground : cs.foreground,
                     ),
                   ),
                 ],
               ),
             ),
           ),
+        ],
       ],
     );
   }

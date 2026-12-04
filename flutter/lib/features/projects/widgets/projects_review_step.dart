@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_radii.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/planned_material.dart';
@@ -49,34 +48,39 @@ class ProjectsReviewStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shad = ShadTheme.of(context);
     final textTheme = Theme.of(context).textTheme;
-    Widget section(String title, int step, List<Widget> children) => Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        borderRadius: AppRadii.lgAll,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(title, style: textTheme.titleSmall)),
-              TextButton.icon(
-                onPressed: () => onEdit(step),
-                icon: const Icon(Icons.edit_outlined, size: 16),
-                label: const Text('Edit'),
+    final cs = Theme.of(context).colorScheme;
+    Widget section(String title, int step, List<Widget> children) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title.toUpperCase(),
+                style: textTheme.labelSmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                  letterSpacing: 0.8,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ],
-          ),
-          ...children,
-        ],
-      ),
+            ),
+            ShadButton.link(
+              size: ShadButtonSize.sm,
+              onPressed: () => onEdit(step),
+              leading: const Icon(LucideIcons.pencil, size: 14),
+              child: const Text('Edit'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        ...children,
+      ],
+    );
+    final divider = Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+      child: const ShadSeparator.horizontal(margin: EdgeInsets.zero),
     );
     final allocated = categories.fold(0.0, (s, c) => s + c.$2);
     return Column(
@@ -95,16 +99,21 @@ class ProjectsReviewStep extends StatelessWidget {
                 '${end.difference(start).inDays} days',
           ),
         ]),
-        const SizedBox(height: AppSpacing.lg),
+        divider,
         section('Site location', 1, [
           AppInfoRow(label: 'Location', value: location.trim()),
           if (pin != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            IgnorePointer(child: AppLocationMap(pin: pin, height: 180)),
+            ClipRRect(
+              borderRadius: shad.radius,
+              child: IgnorePointer(
+                child: AppLocationMap(pin: pin, height: 180),
+              ),
+            ),
           ] else
             const AppInfoRow(label: 'Map pin', value: 'Not placed'),
         ]),
-        const SizedBox(height: AppSpacing.lg),
+        divider,
         section('Budget', 2, [
           AppInfoRow(
             label: 'Contract amount',
@@ -142,27 +151,61 @@ class ProjectsReviewStep extends StatelessWidget {
           ],
         ]),
         if (isNew) ...[
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xxl),
           Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.all(AppSpacing.xl),
             decoration: BoxDecoration(
-              color: AppColors.surfaceSunken,
-              borderRadius: AppRadii.lgAll,
-              border: Border.all(color: AppColors.border),
+              color: shad.colorScheme.muted,
+              borderRadius: shad.radius,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('What happens next', style: textTheme.titleSmall),
-                const SizedBox(height: AppSpacing.xs),
                 Text(
-                  '1. $clientName gets the project request and can '
-                  'accept, ask for changes or decline.\n'
-                  '2. Once they accept, ${siteEngineerName ?? 'the site engineer'} '
-                  'gets it.\n'
-                  '3. When both accept, you can start the project.',
-                  style: textTheme.bodyMedium?.copyWith(height: 1.6),
+                  'What happens next',
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
+                const SizedBox(height: AppSpacing.md),
+                for (final (i, line) in [
+                  '$clientName gets the project request and can accept, ask '
+                      'for changes or decline.',
+                  'Once they accept, ${siteEngineerName ?? 'the site engineer'} '
+                      'gets it.',
+                  'When both accept, you can start the project.',
+                ].indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: cs.surface,
+                            border: Border.all(color: cs.outlineVariant),
+                          ),
+                          child: Text(
+                            '${i + 1}',
+                            style: textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: textTheme.bodyMedium?.copyWith(height: 1.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),

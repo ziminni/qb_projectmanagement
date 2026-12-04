@@ -133,10 +133,7 @@ class ClientVariationOrderDetailPage extends StatelessWidget {
                 ),
               ),
             ],
-            if (v.hasAttachments) ...[
-              gap,
-              VoPhotoAttachmentsCard(vo: v),
-            ],
+            if (v.hasAttachments) ...[gap, VoPhotoAttachmentsCard(vo: v)],
           ],
         );
       },

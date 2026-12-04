@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_radii.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/layout/project_tabs.dart';
@@ -15,13 +14,21 @@ import '../../../routes/routes.dart';
 import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/app_project_request_card.dart';
 import '../../../shared/widgets/app_reason_dialog.dart';
-import '../../dashboard/widgets/dashboard_stat_tile.dart';
 import '../viewmodels/projects_viewmodel.dart';
+import '../widgets/projects_metric_strip.dart';
 import '../widgets/projects_project_card.dart';
+import '../widgets/projects_project_table.dart';
 import '../widgets/projects_site_actions.dart';
 
-/// Projects list: portfolio KPIs + unified filter/action bar for Project
-/// Managers, and "My sites" (with shortcuts) for site engineers.
+/// Projects list.
+///
+/// Layout, top to bottom:
+/// 1. Portfolio figures in one quiet strip (Project Managers / accountants).
+/// 2. "Needs your response" — pending requests (site engineers).
+/// 3. Toolbar: search, result count, grid/list toggle (desktop) and
+///    New project (desktop button; floating button on phones).
+/// 4. Status filter as one-tap chips with live counts.
+/// 5. Projects as a responsive card grid, or a dense table on desktop.
 class ProjectsPage extends StatelessWidget {
   const ProjectsPage({super.key});
 
@@ -40,92 +47,153 @@ class ProjectsPage extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (vm.error != null) return AppEmptyState(message: vm.error!);
-        final items = vm.items;
+        return _ProjectsView(vm: vm);
+      },
+    );
+  }
+}
 
-        return RefreshIndicator(
+enum _Layout { grid, list }
+
+/// Width below which the page switches to its phone layout.
+const double _compactBreakpoint = 760;
+
+class _ProjectsView extends StatefulWidget {
+  const _ProjectsView({required this.vm});
+
+  final ProjectsViewModel vm;
+
+  @override
+  State<_ProjectsView> createState() => _ProjectsViewState();
+}
+
+class _ProjectsViewState extends State<_ProjectsView> {
+  // Presentation-only state: how results are laid out and the search box.
+  _Layout _layout = _Layout.grid;
+  late final _search = TextEditingController(text: widget.vm.query);
+
+  ProjectsViewModel get vm => widget.vm;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() {
+    _search.clear();
+    vm.setQuery('');
+    vm.setStatus(null);
+  }
+
+  void _open(ProjectSummary s) =>
+      context.go(AppRoutes.projectTab(s.project.id, ProjectTab.overview));
+
+  @override
+  Widget build(BuildContext context) {
+    final items = vm.items;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < _compactBreakpoint;
+        final showFab = compact && vm.canCreate;
+        // Site engineers work from the cards' shortcuts, so they keep the grid.
+        final layout = compact || vm.isSiteEngineer ? _Layout.grid : _layout;
+
+        final list = RefreshIndicator(
           onRefresh: vm.load,
           child: ListView(
-            padding: pagePadding(context),
+            padding: pagePadding(
+              context,
+              bottom: showFab ? 104 : AppSpacing.xxl,
+            ),
             children: [
               if (!vm.isSiteEngineer && vm.allItems.isNotEmpty) ...[
-                _ProjectsKpiStrip(vm: vm),
-                const SizedBox(height: AppSpacing.lg),
+                _PortfolioStrip(vm: vm),
+                const SizedBox(height: AppSpacing.xxl),
               ],
-              for (final r in vm.requests) ...[
-                AppProjectRequestCard(
-                  project: r.project,
-                  showAmount: false,
-                  busy: vm.isBusy,
-                  onAccept: () => reportAction(
-                    context,
-                    vm.respond(r, answer: RequestResponse.accepted),
-                    success: 'Request accepted.',
-                  ),
-                  onDecline: () => _decline(
-                    context,
-                    (reason) => vm.respond(
-                      r,
-                      answer: RequestResponse.declined,
-                      note: reason,
+              if (vm.requests.isNotEmpty) ...[
+                _SectionLabel('Needs your response', count: vm.requests.length),
+                const SizedBox(height: AppSpacing.md),
+                for (final r in vm.requests) ...[
+                  AppProjectRequestCard(
+                    project: r.project,
+                    showAmount: false,
+                    busy: vm.isBusy,
+                    onAccept: () => reportAction(
+                      context,
+                      vm.respond(r, answer: RequestResponse.accepted),
+                      success: 'Request accepted.',
+                    ),
+                    onDecline: () => _decline(
+                      context,
+                      (reason) => vm.respond(
+                        r,
+                        answer: RequestResponse.declined,
+                        note: reason,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                const SizedBox(height: AppSpacing.xl),
               ],
-              _ProjectsControlBar(vm: vm, visibleCount: items.length),
-              const SizedBox(height: AppSpacing.lg),
+              _Toolbar(
+                vm: vm,
+                search: _search,
+                compact: compact,
+                visibleCount: items.length,
+                layout: vm.isSiteEngineer ? null : layout,
+                onLayout: (l) => setState(() => _layout = l),
+              ),
+              if (vm.allItems.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                _StatusFilter(vm: vm),
+              ],
+              const SizedBox(height: AppSpacing.xl),
               if (items.isEmpty)
-                AppEmptyState(
-                  icon: Icons.apartment_rounded,
-                  message: vm.isSiteEngineer
-                      ? 'No sites are assigned to you yet.'
-                      : 'No projects match.',
-                )
+                _EmptyResults(vm: vm, onClear: _clearFilters)
+              else if (layout == _Layout.list)
+                ProjectsProjectTable(items: items, onOpen: _open)
               else
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 860 ? 2 : 1;
-                    final width =
-                        (constraints.maxWidth - AppSpacing.lg * (columns - 1)) /
-                        columns;
-                    return Wrap(
-                      spacing: AppSpacing.lg,
-                      runSpacing: AppSpacing.lg,
-                      children: [
-                        for (final s in items)
-                          SizedBox(
-                            width: width,
-                            child: ProjectsProjectCard(
-                              project: s.project,
-                              progress: s.progress,
-                              isBehind: s.isBehind,
-                              onTap: () => context.go(
-                                AppRoutes.projectTab(
-                                  s.project.id,
-                                  ProjectTab.overview,
-                                ),
-                              ),
-                              actions:
-                                  vm.isSiteEngineer &&
-                                      s.project.status == ProjectStatus.ongoing
-                                  ? ProjectsSiteActions(projectId: s.project.id)
-                                  : null,
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
+                _ProjectGrid(vm: vm, items: items, onOpen: _open),
             ],
           ),
+        );
+
+        if (!showFab) return list;
+        return Stack(
+          children: [
+            Positioned.fill(child: list),
+            Positioned(
+              right: AppSpacing.lg,
+              bottom: AppSpacing.lg,
+              child: SafeArea(
+                child: ShadButton(
+                  size: ShadButtonSize.lg,
+                  shadows: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                  onPressed: () => context.go(AppRoutes.projectNew),
+                  leading: const Icon(LucideIcons.plus, size: 18),
+                  child: const Text('New project'),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
   }
 }
 
-class _ProjectsKpiStrip extends StatelessWidget {
-  const _ProjectsKpiStrip({required this.vm});
+/// Portfolio figures. "Total" and "Ongoing" double as quick filters, as
+/// before.
+class _PortfolioStrip extends StatelessWidget {
+  const _PortfolioStrip({required this.vm});
 
   final ProjectsViewModel vm;
 
@@ -146,163 +214,357 @@ class _ProjectsKpiStrip extends StatelessWidget {
         .length;
     final behindCount = all.where((s) => s.isBehind).length;
 
-    final tiles = [
-      DashboardStatTile(
-        label: 'Total projects',
-        value: '${all.length}',
-        detail: '$ongoingCount active on site',
-        icon: Icons.apartment_rounded,
-        onTap: () => vm.setStatus(null),
-      ),
-      DashboardStatTile(
-        label: 'Ongoing',
-        value: '$ongoingCount',
-        detail: ongoingCount == 0
-            ? 'No active construction'
-            : 'Construction in progress',
-        icon: Icons.construction_rounded,
-        onTap: () => vm.setStatus(
-          vm.statusFilter == ProjectStatus.ongoing
-              ? null
-              : ProjectStatus.ongoing,
+    return ProjectsMetricStrip(
+      metrics: [
+        ProjectsMetric(
+          label: 'Total projects',
+          value: '${all.length}',
+          detail: '$ongoingCount active on site',
+          onTap: () => vm.setStatus(null),
         ),
+        ProjectsMetric(
+          label: 'Ongoing',
+          value: '$ongoingCount',
+          detail: ongoingCount == 0
+              ? 'No active construction'
+              : 'Construction in progress',
+          selected: vm.statusFilter == ProjectStatus.ongoing,
+          onTap: () => vm.setStatus(
+            vm.statusFilter == ProjectStatus.ongoing
+                ? null
+                : ProjectStatus.ongoing,
+          ),
+        ),
+        ProjectsMetric(
+          label: 'Pre-construction',
+          value: '$pendingCount',
+          detail: pendingCount == 0
+              ? 'None awaiting start'
+              : 'Awaiting acceptance or start',
+        ),
+        ProjectsMetric(
+          label: 'Schedule',
+          value: behindCount == 0 ? 'On track' : '$behindCount behind',
+          detail: behindCount == 0
+              ? 'All active sites within plan'
+              : 'Past schedule threshold',
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text, {this.count});
+
+  final String text;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+    return Row(
+      children: [
+        Text(text, style: theme.textTheme.large),
+        if (count != null) ...[
+          const SizedBox(width: AppSpacing.sm),
+          ShadBadge.secondary(child: Text('$count')),
+        ],
+      ],
+    );
+  }
+}
+
+class _Toolbar extends StatelessWidget {
+  const _Toolbar({
+    required this.vm,
+    required this.search,
+    required this.compact,
+    required this.visibleCount,
+    required this.layout,
+    required this.onLayout,
+  });
+
+  final ProjectsViewModel vm;
+  final TextEditingController search;
+  final bool compact;
+  final int visibleCount;
+
+  /// Current layout, or null when the toggle is not offered.
+  final _Layout? layout;
+  final ValueChanged<_Layout> onLayout;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+
+    final searchField = ValueListenableBuilder(
+      valueListenable: search,
+      builder: (context, value, _) => ShadInput(
+        controller: search,
+        onChanged: vm.setQuery,
+        textInputAction: TextInputAction.search,
+        placeholder: const Text('Search name, code or location'),
+        leading: Padding(
+          padding: const EdgeInsets.only(right: AppSpacing.xs),
+          child: Icon(
+            LucideIcons.search,
+            size: 16,
+            color: theme.colorScheme.mutedForeground,
+          ),
+        ),
+        trailing: value.text.isEmpty
+            ? null
+            : ShadIconButton.ghost(
+                width: 24,
+                height: 24,
+                padding: EdgeInsets.zero,
+                icon: const Icon(LucideIcons.x, size: 14),
+                onPressed: () {
+                  search.clear();
+                  vm.setQuery('');
+                },
+              ),
       ),
-      DashboardStatTile(
-        label: 'Pre-construction',
-        value: '$pendingCount',
-        detail: pendingCount == 0
-            ? 'None awaiting start'
-            : 'Awaiting acceptance or start',
-        icon: Icons.pending_actions_rounded,
+    );
+
+    final count = Text(
+      '$visibleCount ${visibleCount == 1 ? 'project' : 'projects'}',
+      style: theme.textTheme.muted,
+    );
+
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          searchField,
+          const SizedBox(height: AppSpacing.sm),
+          count,
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: searchField),
+        const SizedBox(width: AppSpacing.lg),
+        count,
+        if (layout != null) ...[
+          const SizedBox(width: AppSpacing.lg),
+          _LayoutToggle(value: layout!, onChanged: onLayout),
+        ],
+        if (vm.canCreate) ...[
+          const SizedBox(width: AppSpacing.md),
+          ShadButton(
+            onPressed: () => context.go(AppRoutes.projectNew),
+            leading: const Icon(LucideIcons.plus, size: 16),
+            child: const Text('New project'),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Cards / list switch styled as a shadcn toggle group.
+class _LayoutToggle extends StatelessWidget {
+  const _LayoutToggle({required this.value, required this.onChanged});
+
+  final _Layout value;
+  final ValueChanged<_Layout> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+    Widget item(_Layout l, IconData icon, String tip) {
+      final selected = value == l;
+      final button = selected
+          ? ShadIconButton.secondary(
+              width: 32,
+              height: 32,
+              icon: Icon(icon, size: 16),
+              onPressed: () => onChanged(l),
+            )
+          : ShadIconButton.ghost(
+              width: 32,
+              height: 32,
+              icon: Icon(icon, size: 16),
+              onPressed: () => onChanged(l),
+            );
+      return ShadTooltip(builder: (_) => Text(tip), child: button);
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        borderRadius: theme.radius,
+        border: Border.all(color: theme.colorScheme.border),
       ),
-      DashboardStatTile(
-        label: 'Schedule status',
-        value: behindCount == 0 ? 'On track' : '$behindCount behind',
-        detail: behindCount == 0
-            ? 'All active sites within plan'
-            : 'Past schedule threshold',
-        icon: behindCount == 0
-            ? Icons.verified_outlined
-            : Icons.warning_amber_rounded,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          item(_Layout.grid, LucideIcons.layoutGrid, 'Cards'),
+          const SizedBox(width: 2),
+          item(_Layout.list, LucideIcons.list, 'List'),
+        ],
       ),
+    );
+  }
+}
+
+/// Status filter as a scrollable row of chips. Only statuses that occur in
+/// the portfolio are offered, each with its count, so the filter doubles as
+/// a breakdown of where projects stand.
+class _StatusFilter extends StatelessWidget {
+  const _StatusFilter({required this.vm});
+
+  final ProjectsViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = <ProjectStatus, int>{};
+    for (final s in vm.allItems) {
+      counts.update(s.project.status, (n) => n + 1, ifAbsent: () => 1);
+    }
+    final statuses = [
+      for (final s in ProjectStatus.values)
+        if ((counts[s] ?? 0) > 0 || vm.statusFilter == s) s,
     ];
 
+    Widget chip(String label, int count, ProjectStatus? value) {
+      final selected = vm.statusFilter == value;
+      return Padding(
+        padding: const EdgeInsets.only(right: AppSpacing.sm),
+        child: selected
+            ? ShadButton(
+                size: ShadButtonSize.sm,
+                onPressed: () => vm.setStatus(null),
+                trailing: _Count(count, inverted: true),
+                child: Text(label),
+              )
+            : ShadButton.outline(
+                size: ShadButtonSize.sm,
+                onPressed: () => vm.setStatus(value),
+                trailing: _Count(count),
+                child: Text(label),
+              ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          chip('All', vm.allItems.length, null),
+          for (final s in statuses) chip(s.label, counts[s] ?? 0, s),
+        ],
+      ),
+    );
+  }
+}
+
+class _Count extends StatelessWidget {
+  const _Count(this.count, {this.inverted = false});
+
+  final int count;
+  final bool inverted;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = ShadTheme.of(context).colorScheme;
+    return Text(
+      '$count',
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: inverted
+            ? cs.primaryForeground.withValues(alpha: 0.7)
+            : cs.mutedForeground,
+      ),
+    );
+  }
+}
+
+class _ProjectGrid extends StatelessWidget {
+  const _ProjectGrid({
+    required this.vm,
+    required this.items,
+    required this.onOpen,
+  });
+
+  final ProjectsViewModel vm;
+  final List<ProjectSummary> items;
+  final ValueChanged<ProjectSummary> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cols = constraints.maxWidth >= 980
-            ? 4
-            : constraints.maxWidth >= 560
+        final columns = constraints.maxWidth >= 1000
+            ? 3
+            : constraints.maxWidth >= 620
             ? 2
             : 1;
-        final w = (constraints.maxWidth - AppSpacing.md * (cols - 1)) / cols;
+        const gap = AppSpacing.xl;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
         return Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          children: [for (final t in tiles) SizedBox(width: w, child: t)],
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final s in items)
+              SizedBox(
+                width: width,
+                child: ProjectsProjectCard(
+                  project: s.project,
+                  progress: s.progress,
+                  isBehind: s.isBehind,
+                  onTap: () => onOpen(s),
+                  actions:
+                      vm.isSiteEngineer &&
+                          s.project.status == ProjectStatus.ongoing
+                      ? ProjectsSiteActions(projectId: s.project.id)
+                      : null,
+                ),
+              ),
+          ],
         );
       },
     );
   }
 }
 
-class _ProjectsControlBar extends StatelessWidget {
-  const _ProjectsControlBar({required this.vm, required this.visibleCount});
+class _EmptyResults extends StatelessWidget {
+  const _EmptyResults({required this.vm, required this.onClear});
 
   final ProjectsViewModel vm;
-  final int visibleCount;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final searchField = TextField(
-      decoration: const InputDecoration(
-        isDense: true,
-        prefixIcon: Icon(Icons.search, size: 20),
-        hintText: 'Search name, code or location',
+    final filtered = vm.allItems.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+      child: AppEmptyState(
+        icon: filtered ? LucideIcons.searchX : LucideIcons.building2,
+        message: filtered
+            ? 'No projects match.'
+            : vm.isSiteEngineer
+            ? 'No sites are assigned to you yet.'
+            : 'No projects yet.',
+        action: filtered
+            ? ShadButton.outline(
+                onPressed: onClear,
+                child: const Text('Clear filters'),
+              )
+            : vm.canCreate
+            ? ShadButton(
+                onPressed: () => context.go(AppRoutes.projectNew),
+                leading: const Icon(LucideIcons.plus, size: 16),
+                child: const Text('New project'),
+              )
+            : null,
       ),
-      onChanged: vm.setQuery,
-    );
-
-    final statusPicker = DropdownButtonFormField<ProjectStatus?>(
-      key: ValueKey('projects-status-${vm.statusFilter}'),
-      initialValue: vm.statusFilter,
-      isExpanded: true,
-      decoration: const InputDecoration(
-        isDense: true,
-        labelText: 'Status',
-        prefixIcon: Icon(Icons.filter_list_rounded, size: 18),
-      ),
-      items: [
-        const DropdownMenuItem(value: null, child: Text('All statuses')),
-        for (final s in ProjectStatus.values)
-          DropdownMenuItem(value: s, child: Text(s.label)),
-      ],
-      onChanged: vm.setStatus,
-    );
-
-    final countBadge = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: isDark ? cs.surfaceContainer : AppColors.surfaceSunken,
-        borderRadius: AppRadii.mdAll,
-        border: Border.all(color: cs.outlineVariant),
-      ),
-      child: Text(
-        '$visibleCount project${visibleCount == 1 ? '' : 's'}',
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: cs.onSurfaceVariant,
-        ),
-      ),
-    );
-
-    final newButton = vm.canCreate
-        ? FilledButton.icon(
-            onPressed: () => context.go(AppRoutes.projectNew),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('New project'),
-          )
-        : null;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 760) {
-          return Row(
-            children: [
-              Expanded(child: searchField),
-              const SizedBox(width: AppSpacing.md),
-              SizedBox(width: 215, child: statusPicker),
-              const SizedBox(width: AppSpacing.sm),
-              countBadge,
-              if (newButton != null) ...[
-                const SizedBox(width: AppSpacing.md),
-                newButton,
-              ],
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            searchField,
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Expanded(child: statusPicker),
-                const SizedBox(width: AppSpacing.sm),
-                countBadge,
-              ],
-            ),
-            if (newButton != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Align(alignment: Alignment.centerLeft, child: newButton),
-            ],
-          ],
-        );
-      },
     );
   }
 }

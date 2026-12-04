@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_radii.dart';
@@ -20,22 +21,44 @@ class DashboardWaitingRow extends StatelessWidget {
   final VoidCallback onTap;
 
   static IconData iconFor(ApprovalKind kind) => switch (kind) {
-    ApprovalKind.todoVerification => Icons.fact_check_outlined,
-    ApprovalKind.dailyReport => Icons.edit_note_outlined,
-    ApprovalKind.materialRequest => Icons.inventory_2_outlined,
-    ApprovalKind.equipmentRequest => Icons.handyman_outlined,
-    ApprovalKind.payroll => Icons.badge_outlined,
-    ApprovalKind.laborerRequest => Icons.engineering_outlined,
-    ApprovalKind.variationOrder => Icons.difference_outlined,
+    ApprovalKind.todoVerification => LucideIcons.fileCheck,
+    ApprovalKind.dailyReport => LucideIcons.clipboardList,
+    ApprovalKind.materialRequest => LucideIcons.package,
+    ApprovalKind.equipmentRequest => LucideIcons.wrench,
+    ApprovalKind.payroll => LucideIcons.wallet,
+    ApprovalKind.laborerRequest => LucideIcons.hardHat,
+    ApprovalKind.variationOrder => LucideIcons.gitCompare,
   };
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final hasShad = ShadTheme.maybeOf(context) != null;
+    final countBadge = hasShad
+        ? ShadBadge.secondary(
+            child: Text('$count', style: AppTextStyles.numeric),
+          )
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSunken,
+              borderRadius: AppRadii.smAll,
+              border: Border.all(color: cs.outlineVariant),
+            ),
+            child: Text(
+              '$count',
+              style: AppTextStyles.numeric.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                color: cs.onSurface,
+              ),
+            ),
+          );
+
     return ListTile(
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-      leading: Icon(iconFor(kind), size: 18, color: cs.onSurfaceVariant),
+      leading: Icon(iconFor(kind), size: 16, color: cs.onSurfaceVariant),
       title: Text(
         kind.label,
         maxLines: 1,
@@ -49,28 +72,9 @@ class DashboardWaitingRow extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSunken,
-              borderRadius: AppRadii.smAll,
-              border: Border.all(color: cs.outlineVariant),
-            ),
-            child: Text(
-              '$count',
-              style: AppTextStyles.numeric.copyWith(
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-                color: cs.onSurface,
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Icon(
-            Icons.chevron_right_rounded,
-            size: 18,
-            color: cs.onSurfaceVariant,
-          ),
+          countBadge,
+          const SizedBox(width: 6),
+          Icon(LucideIcons.chevronRight, size: 16, color: cs.onSurfaceVariant),
         ],
       ),
     );

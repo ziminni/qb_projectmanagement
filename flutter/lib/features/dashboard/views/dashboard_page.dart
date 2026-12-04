@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
@@ -47,21 +48,21 @@ class DashboardPage extends StatelessWidget {
             label: 'Active projects',
             value: '${vm.active.length}',
             detail: '${vm.projects.length} in total',
-            icon: Icons.apartment_rounded,
+            icon: LucideIcons.building2,
             onTap: () => context.go(AppRoutes.projects),
           ),
           DashboardStatTile(
             label: 'Pending approvals',
             value: '$waiting',
             detail: waiting == 0 ? 'All clear' : 'Open inbox',
-            icon: Icons.inbox_rounded,
+            icon: LucideIcons.inbox,
             onTap: () => context.go(AppRoutes.approvals),
           ),
           DashboardStatTile(
             label: 'Behind schedule',
             value: '${vm.behind.length}',
             detail: 'Past the threshold in Settings',
-            icon: Icons.warning_amber_rounded,
+            icon: LucideIcons.triangleAlert,
           ),
           if (seesFinance && vm.billed != null)
             DashboardStatTile(
@@ -69,7 +70,7 @@ class DashboardPage extends StatelessWidget {
               value: Formatters.pesoWhole(vm.billed!.collected),
               detail:
                   'collected of ${Formatters.pesoWhole(vm.billed!.billed)} billed',
-              icon: Icons.receipt_long_rounded,
+              icon: LucideIcons.receiptText,
               progress: vm.billed!.billed > 0
                   ? vm.billed!.collected / vm.billed!.billed
                   : 0,
@@ -82,28 +83,35 @@ class DashboardPage extends StatelessWidget {
               detail:
                   'of ${Formatters.pesoWhole(vm.activeContractValue)} '
                   'contract value',
-              icon: Icons.trending_up_rounded,
+              icon: LucideIcons.trendingUp,
               progress: vm.activeContractValue > 0
                   ? vm.activeEarnedValue / vm.activeContractValue
                   : 0,
             ),
         ];
 
+        final hasShad = ShadTheme.maybeOf(context) != null;
         final projects = AppSectionCard(
           title: 'My projects',
           subtitle: 'Progress against plan',
-          icon: Icons.apartment_rounded,
+          icon: LucideIcons.building2,
           padding: EdgeInsets.zero,
-          trailing: TextButton(
-            onPressed: () => context.go(AppRoutes.projects),
-            child: const Text('View all'),
-          ),
+          trailing: hasShad
+              ? ShadButton.ghost(
+                  size: ShadButtonSize.sm,
+                  onPressed: () => context.go(AppRoutes.projects),
+                  child: const Text('View all'),
+                )
+              : TextButton(
+                  onPressed: () => context.go(AppRoutes.projects),
+                  child: const Text('View all'),
+                ),
           child: Column(
             children: [
               if (vm.projects.isEmpty)
                 const AppEmptyState(
                   message: 'No projects yet.',
-                  icon: Icons.apartment_rounded,
+                  icon: LucideIcons.building2,
                 ),
               for (final (i, p) in vm.projects.indexed) ...[
                 if (i > 0) const Divider(height: 1),
@@ -185,29 +193,29 @@ class DashboardPage extends StatelessWidget {
                         '${waiting == 0 ? 'nothing waiting for you' : '$waiting item${waiting == 1 ? '' : 's'} waiting for you'}',
                     actions: [
                       (
-                        Icons.add_rounded,
+                        LucideIcons.plus,
                         'New project',
                         () => context.go(AppRoutes.projectNew),
                       ),
                       (
-                        Icons.fact_check_outlined,
+                        LucideIcons.fileCheck,
                         'Verify to-dos',
                         () => context.go(AppRoutes.todoVerification),
                       ),
                       if (seesFinance)
                         (
-                          Icons.receipt_long_outlined,
+                          LucideIcons.receiptText,
                           'New billing',
                           () => context.go(AppRoutes.billingNew),
                         ),
                       (
-                        Icons.difference_outlined,
+                        LucideIcons.gitCompare,
                         'Raise a VO',
                         () => context.go(AppRoutes.variationOrderNew),
                       ),
                       if (seesFinance)
                         (
-                          Icons.summarize_outlined,
+                          LucideIcons.chartColumn,
                           'Expense reports',
                           () => context.go(AppRoutes.expenseReports),
                         ),

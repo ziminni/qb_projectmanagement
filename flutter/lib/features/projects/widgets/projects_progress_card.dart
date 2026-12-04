@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/constants/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/services/progress_calculator.dart';
-import '../../../shared/widgets/app_progress_bar.dart';
 import '../../../shared/widgets/app_s_curve_chart.dart';
-import '../../../shared/widgets/app_section_card.dart';
-import '../../../shared/widgets/app_status_chip.dart';
+import 'projects_ui.dart';
 
-/// Progress bar, planned vs. actual, and the S-curve.
+/// Actual vs. planned progress as one bar with a legend, then the S-curve.
 class ProjectsProgressCard extends StatelessWidget {
   const ProjectsProgressCard({
     super.key,
@@ -25,43 +22,70 @@ class ProjectsProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return AppSectionCard(
+    final theme = ShadTheme.of(context);
+    final cs = theme.colorScheme;
+    final tt = theme.textTheme;
+    const tabular = [FontFeature.tabularFigures()];
+
+    Widget legend(Widget swatch, String label, String value) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        swatch,
+        const SizedBox(width: AppSpacing.sm),
+        Text(label, style: tt.muted.copyWith(fontSize: 13)),
+        const SizedBox(width: AppSpacing.xs + 2),
+        Text(value, style: tt.small.copyWith(fontFeatures: tabular)),
+      ],
+    );
+
+    return ProjectsSectionCard(
       title: 'Progress',
-      trailing: Padding(
-        padding: const EdgeInsets.only(right: AppSpacing.sm),
-        child: AppStatusChip(
-          label: isBehind
-              ? '${Formatters.percent(progress.scheduleVariance)} behind plan'
-              : 'On schedule',
-          foreground: isBehind
-              ? AppColors.textPrimary
-              : AppColors.textSecondary,
-          background: AppColors.surfaceSunken,
-        ),
-      ),
+      description: 'Actual against the planned schedule',
+      trailing: isBehind
+          ? ShadBadge.destructive(
+              child: Text(
+                '${Formatters.percent(progress.scheduleVariance)} behind plan',
+              ),
+            )
+          : const ShadBadge.secondary(child: Text('On schedule')),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${Formatters.percent(progress.progress)} complete',
-            style: textTheme.headlineSmall?.merge(AppTextStyles.numeric),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppProgressBar(
+          ProjectsProgressBar(
             value: progress.progress,
             planned: progress.plannedProgress,
-            height: 12,
+            height: 8,
             semanticsLabel: 'Project progress',
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Planned by today: ${Formatters.percent(progress.plannedProgress)}',
-            style: textTheme.bodySmall,
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.xl,
+            runSpacing: AppSpacing.xs,
+            children: [
+              legend(
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: cs.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                'Actual',
+                Formatters.percent(progress.progress),
+              ),
+              legend(
+                Container(width: 2, height: 12, color: cs.mutedForeground),
+                'Planned by today',
+                Formatters.percent(progress.plannedProgress),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Text('S-curve', style: textTheme.titleSmall),
-          const SizedBox(height: AppSpacing.sm),
+          const ShadSeparator.horizontal(
+            margin: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+          ),
+          Text('S-curve', style: tt.small),
+          const SizedBox(height: AppSpacing.md),
           AppSCurveChart(points: sCurve),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
@@ -15,7 +16,6 @@ import '../../../core/utils/page_padding.dart';
 import '../../../data/models/planned_material.dart';
 import '../../../data/services/project_rules.dart';
 import '../../../routes/routes.dart';
-import '../../../shared/widgets/app_action_bar.dart';
 import '../../../shared/widgets/app_empty_state.dart';
 import '../../../shared/widgets/app_page_header.dart';
 import '../viewmodels/project_form_viewmodel.dart';
@@ -405,93 +405,72 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
           if (vm.error != null) return AppEmptyState(message: vm.error!);
           final last = _step == _steps.length - 1;
           final step = _steps[_step];
-          final content = Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    step.title,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    step.subtitle,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  _stepBody(vm),
-                ],
-              ),
-            ),
-          );
+          final theme = ShadTheme.of(context);
+
           return Form(
             key: _formKey,
-            child: Column(
-              children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final wide = constraints.maxWidth >= 880;
-                      return ListView(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= _wideForm;
+                final content = ShadCard(
+                  padding: EdgeInsets.all(
+                    wide ? AppSpacing.xxl + AppSpacing.sm : AppSpacing.xl,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(step.title, style: theme.textTheme.h4),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(step.subtitle, style: theme.textTheme.muted),
+                      const ShadSeparator.horizontal(
+                        margin: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                      ),
+                      _stepBody(vm),
+                    ],
+                  ),
+                );
+
+                return Column(
+                  children: [
+                    Expanded(
+                      child: ListView(
                         padding: pagePadding(
                           context,
                         ).copyWith(top: AppSpacing.xl),
                         children: [
-                          AppPageHeader(
-                            title: vm.isNew
-                                ? 'New project'
-                                : 'Edit ${vm.project!.code}',
-                            subtitle:
-                                'Step ${_step + 1} of ${_steps.length} · '
-                                '${step.title}',
-                          ),
-                          if (wide)
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          _FormColumn(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                SizedBox(
-                                  width: 280,
-                                  child: Card(
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(
-                                        AppSpacing.sm,
-                                      ),
-                                      child: ProjectsWizardSteps(
-                                        steps: _steps,
-                                        current: _step,
-                                        onTap: (i) => setState(() => _step = i),
-                                      ),
-                                    ),
-                                  ),
+                                AppPageHeader(
+                                  title: vm.isNew
+                                      ? 'New project'
+                                      : 'Edit ${vm.project!.code}',
+                                  subtitle:
+                                      'Step ${_step + 1} of ${_steps.length} · '
+                                      '${step.title}',
                                 ),
-                                const SizedBox(width: AppSpacing.lg),
-                                Expanded(child: content),
+                                ProjectsWizardSteps(
+                                  steps: _steps,
+                                  current: _step,
+                                  compact: !wide,
+                                  onTap: (i) => setState(() => _step = i),
+                                ),
+                                const SizedBox(height: AppSpacing.xl),
+                                content,
                               ],
-                            )
-                          else ...[
-                            ProjectsWizardSteps(
-                              steps: _steps,
-                              current: _step,
-                              vertical: false,
-                              onTap: (i) => setState(() => _step = i),
                             ),
-                            const SizedBox(height: AppSpacing.lg),
-                            content,
-                          ],
+                          ),
                         ],
-                      );
-                    },
-                  ),
-                ),
-                AppActionBar(
-                  hint: last && vm.isNew
-                      ? 'The client gets the request first.'
-                      : null,
-                  children: [
-                    TextButton(
-                      onPressed: () => context.go(
+                      ),
+                    ),
+                    _WizardBar(
+                      wide: wide,
+                      hint: last && vm.isNew
+                          ? 'The client gets the request first.'
+                          : null,
+                      back: _step > 0 ? () => setState(() => _step--) : null,
+                      cancel: () => context.go(
                         vm.isNew
                             ? AppRoutes.projects
                             : AppRoutes.projectTab(
@@ -499,37 +478,162 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
                                 ProjectTab.overview,
                               ),
                       ),
-                      child: const Text('Cancel'),
+                      primary: !last
+                          ? ShadButton(
+                              onPressed: _next,
+                              trailing: const Icon(
+                                LucideIcons.arrowRight,
+                                size: 16,
+                              ),
+                              child: Text(
+                                'Next: ${_steps[_step + 1].title}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            )
+                          : ShadButton(
+                              enabled: !vm.isBusy,
+                              onPressed: _save,
+                              leading: Icon(
+                                vm.isNew ? LucideIcons.send : LucideIcons.save,
+                                size: 16,
+                              ),
+                              child: Text(
+                                vm.isNew
+                                    ? 'Create and send request'
+                                    : 'Save changes',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
                     ),
-                    if (_step > 0)
-                      OutlinedButton.icon(
-                        onPressed: () => setState(() => _step--),
-                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                        label: const Text('Back'),
-                      ),
-                    if (!last)
-                      FilledButton.icon(
-                        onPressed: _next,
-                        icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                        label: Text('Next: ${_steps[_step + 1].title}'),
-                      )
-                    else
-                      FilledButton.icon(
-                        onPressed: vm.isBusy ? null : _save,
-                        icon: Icon(
-                          vm.isNew ? Icons.send_rounded : Icons.save_outlined,
-                          size: 18,
-                        ),
-                        label: Text(
-                          vm.isNew ? 'Create and send request' : 'Save changes',
-                        ),
-                      ),
                   ],
-                ),
-              ],
+                );
+              },
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Width at which the wizard shows step titles and roomier padding.
+const double _wideForm = 760;
+
+/// Forms read best in a narrow column: cap the wizard at a comfortable
+/// measure and centre it on large desktop windows.
+const double _formMaxWidth = 820;
+
+class _FormColumn extends StatelessWidget {
+  const _FormColumn({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _formMaxWidth),
+      child: child,
+    ),
+  );
+}
+
+/// Pinned footer: Back on the leading edge, Cancel and the primary action
+/// on the trailing edge, aligned to the form column above.
+class _WizardBar extends StatelessWidget {
+  const _WizardBar({
+    required this.wide,
+    required this.hint,
+    required this.back,
+    required this.cancel,
+    required this.primary,
+  });
+
+  final bool wide;
+  final String? hint;
+  final VoidCallback? back;
+  final VoidCallback cancel;
+  final Widget primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ShadTheme.of(context);
+    final cs = theme.colorScheme;
+    final hintText = hint == null
+        ? null
+        : Text(hint!, style: theme.textTheme.muted.copyWith(fontSize: 13));
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cs.background,
+        border: Border(top: BorderSide(color: cs.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: _FormColumn(
+            child: wide
+                ? Row(
+                    children: [
+                      if (back != null)
+                        ShadButton.outline(
+                          onPressed: back,
+                          leading: const Icon(LucideIcons.arrowLeft, size: 16),
+                          child: const Text('Back'),
+                        ),
+                      Expanded(
+                        child: hintText == null
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.lg,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: hintText,
+                                ),
+                              ),
+                      ),
+                      ShadButton.ghost(
+                        onPressed: cancel,
+                        child: const Text('Cancel'),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      primary,
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (hintText != null) ...[
+                        hintText,
+                        const SizedBox(height: AppSpacing.sm),
+                      ],
+                      Row(
+                        children: [
+                          ShadButton.ghost(
+                            onPressed: cancel,
+                            child: const Text('Cancel'),
+                          ),
+                          const Spacer(),
+                          if (back != null) ...[
+                            ShadIconButton.outline(
+                              onPressed: back,
+                              icon: const Icon(LucideIcons.arrowLeft, size: 16),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                          ],
+                          Flexible(child: primary),
+                        ],
+                      ),
+                    ],
+                  ),
+          ),
+        ),
       ),
     );
   }
