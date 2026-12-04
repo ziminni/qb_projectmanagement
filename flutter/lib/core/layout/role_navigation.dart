@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/models/app_role.dart';
 import '../../routes/routes.dart';
@@ -23,49 +24,49 @@ abstract final class RoleNavigation {
     AppRole.admin: [
       RoleDestination(
         'Dashboard',
-        Icons.space_dashboard_outlined,
+        LucideIcons.layoutDashboard,
         AppRoutes.adminOverview,
         group: 'Overview',
       ),
       RoleDestination(
         'User Management',
-        Icons.people_outline,
+        LucideIcons.users,
         AppRoutes.adminUsers,
         group: 'People',
       ),
       RoleDestination(
         'Equipment list',
-        Icons.construction_outlined,
+        LucideIcons.wrench,
         AppRoutes.adminEquipment,
         group: 'Master lists',
       ),
       RoleDestination(
         'Audit log',
-        Icons.history,
+        LucideIcons.history,
         AppRoutes.adminAuditLog,
         group: 'System & monitoring',
       ),
       RoleDestination(
         'System health',
-        Icons.monitor_heart_outlined,
+        LucideIcons.activity,
         AppRoutes.adminHealth,
         group: 'System & monitoring',
       ),
       RoleDestination(
         'Backups',
-        Icons.backup_outlined,
+        LucideIcons.databaseBackup,
         AppRoutes.adminBackups,
         group: 'System & monitoring',
       ),
       RoleDestination(
         'Security',
-        Icons.security_outlined,
+        LucideIcons.shieldCheck,
         AppRoutes.adminSecurity,
         group: 'System & monitoring',
       ),
       RoleDestination(
         'Settings',
-        Icons.settings_outlined,
+        LucideIcons.settings,
         AppRoutes.adminSettings,
         group: 'Configuration',
       ),
@@ -73,55 +74,55 @@ abstract final class RoleNavigation {
     AppRole.owner: [
       RoleDestination(
         'Dashboard',
-        Icons.dashboard_outlined,
+        LucideIcons.layoutDashboard,
         AppRoutes.dashboard,
         group: 'Overview',
       ),
       RoleDestination(
         'My projects',
-        Icons.apartment_outlined,
+        LucideIcons.building2,
         AppRoutes.projects,
         group: 'Projects',
       ),
       RoleDestination(
         'Approvals',
-        Icons.inbox_outlined,
+        LucideIcons.inbox,
         AppRoutes.approvals,
         group: 'Projects',
       ),
       RoleDestination(
         'Purchasing',
-        Icons.shopping_cart_outlined,
+        LucideIcons.shoppingCart,
         AppRoutes.requestQueue,
         group: 'Procurement',
       ),
       RoleDestination(
         'Billing',
-        Icons.receipt_long_outlined,
+        LucideIcons.receiptText,
         AppRoutes.billings,
         group: 'Finance',
       ),
       RoleDestination(
         'Variation orders',
-        Icons.difference_outlined,
+        LucideIcons.gitCompare,
         AppRoutes.variationOrders,
         group: 'Finance',
       ),
       RoleDestination(
         'Reports',
-        Icons.assessment_outlined,
+        LucideIcons.chartColumn,
         AppRoutes.reports,
         group: 'Reports',
       ),
       RoleDestination(
         'Import & export',
-        Icons.import_export_rounded,
+        LucideIcons.arrowUpDown,
         AppRoutes.importExport,
         group: 'Reports',
       ),
       RoleDestination(
         'Settings',
-        Icons.settings_outlined,
+        LucideIcons.settings,
         AppRoutes.settings,
         group: 'Account',
       ),
@@ -129,43 +130,43 @@ abstract final class RoleNavigation {
     AppRole.siteEngineer: [
       RoleDestination(
         'My sites',
-        Icons.location_city_outlined,
+        LucideIcons.building2,
         AppRoutes.projects,
         group: 'Overview',
       ),
       RoleDestination(
         'Daily reports',
-        Icons.edit_note_outlined,
+        LucideIcons.clipboardList,
         AppRoutes.dailyReports,
         group: 'Site work',
       ),
       RoleDestination(
         'To-do checklist',
-        Icons.checklist_outlined,
+        LucideIcons.listChecks,
         AppRoutes.schedule,
         group: 'Site work',
       ),
       RoleDestination(
         'Attendance',
-        Icons.badge_outlined,
+        LucideIcons.idCard,
         AppRoutes.attendance,
         group: 'Site work',
       ),
       RoleDestination(
         'Material requests',
-        Icons.inventory_2_outlined,
+        LucideIcons.package,
         AppRoutes.materialRequests,
         group: 'Materials',
       ),
       RoleDestination(
         'Deliveries',
-        Icons.local_shipping_outlined,
+        LucideIcons.truck,
         AppRoutes.deliveries,
         group: 'Materials',
       ),
       RoleDestination(
         'Settings',
-        Icons.settings_outlined,
+        LucideIcons.settings,
         AppRoutes.settings,
         group: 'Account',
       ),
@@ -173,49 +174,49 @@ abstract final class RoleNavigation {
     AppRole.accountant: [
       RoleDestination(
         'Dashboard',
-        Icons.space_dashboard_outlined,
+        LucideIcons.layoutDashboard,
         AppRoutes.accountantDashboard,
         group: 'Overview',
       ),
       RoleDestination(
         'Payroll',
-        Icons.payments_outlined,
+        LucideIcons.wallet,
         AppRoutes.payroll,
         group: 'Labor',
       ),
       RoleDestination(
         'Workers',
-        Icons.engineering_outlined,
+        LucideIcons.hardHat,
         AppRoutes.workers,
         group: 'Labor',
       ),
       RoleDestination(
         'Billings and payments',
-        Icons.receipt_long_outlined,
+        LucideIcons.receiptText,
         AppRoutes.billings,
         group: 'Receivables',
       ),
       RoleDestination(
         'Retention',
-        Icons.savings_outlined,
+        LucideIcons.piggyBank,
         AppRoutes.retention,
         group: 'Receivables',
       ),
       RoleDestination(
         'Supplier payables',
-        Icons.request_quote_outlined,
+        LucideIcons.fileSpreadsheet,
         AppRoutes.payables,
         group: 'Payables',
       ),
       RoleDestination(
         'Expense reports',
-        Icons.summarize_outlined,
+        LucideIcons.chartColumn,
         AppRoutes.expenseReports,
         group: 'Reports',
       ),
       RoleDestination(
         'Settings',
-        Icons.settings_outlined,
+        LucideIcons.settings,
         AppRoutes.settings,
         group: 'Account',
       ),
@@ -223,37 +224,37 @@ abstract final class RoleNavigation {
     AppRole.client: [
       RoleDestination(
         'My projects',
-        Icons.apartment_outlined,
+        LucideIcons.building2,
         AppRoutes.clientProjects,
         group: 'Overview',
       ),
       RoleDestination(
         'Progress',
-        Icons.insights_outlined,
+        LucideIcons.trendingUp,
         AppRoutes.clientProgress,
         group: 'Follow the work',
       ),
       RoleDestination(
         'Photos',
-        Icons.photo_library_outlined,
+        LucideIcons.images,
         AppRoutes.clientPhotos,
         group: 'Follow the work',
       ),
       RoleDestination(
         'Billings',
-        Icons.receipt_long_outlined,
+        LucideIcons.receiptText,
         AppRoutes.clientBillings,
         group: 'Approvals',
       ),
       RoleDestination(
         'Variation orders',
-        Icons.difference_outlined,
+        LucideIcons.gitCompare,
         AppRoutes.clientVariationOrders,
         group: 'Approvals',
       ),
       RoleDestination(
         'Settings',
-        Icons.settings_outlined,
+        LucideIcons.settings,
         AppRoutes.settings,
         group: 'Account',
       ),
@@ -283,60 +284,48 @@ abstract final class RoleNavigation {
 
   /// Screens every user has, reached from the app bar.
   static const common = [
-    RoleDestination(
-      'Notifications',
-      Icons.notifications_outlined,
-      AppRoutes.notifications,
-    ),
-    RoleDestination('My profile', Icons.person_outline, AppRoutes.profile),
+    RoleDestination('Notifications', LucideIcons.bell, AppRoutes.notifications),
+    RoleDestination('My profile', LucideIcons.user, AppRoutes.profile),
   ];
 
   /// Every section of the app, used to title pages a role reaches from a
   /// link rather than its navigation, and to give them a way back.
   static const _sections = [
-    RoleDestination('Projects', Icons.apartment_outlined, AppRoutes.projects),
-    RoleDestination(
-      'Schedule',
-      Icons.view_timeline_outlined,
-      AppRoutes.schedule,
-    ),
+    RoleDestination('Projects', LucideIcons.building2, AppRoutes.projects),
+    RoleDestination('Schedule', LucideIcons.calendarRange, AppRoutes.schedule),
     RoleDestination(
       'To-do verification',
-      Icons.fact_check_outlined,
+      LucideIcons.fileCheck,
       AppRoutes.todoVerification,
     ),
     RoleDestination(
       'Daily reports',
-      Icons.edit_note_outlined,
+      LucideIcons.clipboardList,
       AppRoutes.dailyReports,
     ),
     RoleDestination(
       'Material requests',
-      Icons.inventory_2_outlined,
+      LucideIcons.package,
       AppRoutes.materialRequests,
     ),
     RoleDestination(
       'Purchase orders',
-      Icons.shopping_cart_outlined,
+      LucideIcons.shoppingCart,
       AppRoutes.purchaseOrders,
     ),
-    RoleDestination(
-      'Deliveries',
-      Icons.local_shipping_outlined,
-      AppRoutes.deliveries,
-    ),
-    RoleDestination('Payroll', Icons.payments_outlined, AppRoutes.payroll),
-    RoleDestination('Workers', Icons.engineering_outlined, AppRoutes.workers),
-    RoleDestination('Billing', Icons.receipt_long_outlined, AppRoutes.billings),
+    RoleDestination('Deliveries', LucideIcons.truck, AppRoutes.deliveries),
+    RoleDestination('Payroll', LucideIcons.wallet, AppRoutes.payroll),
+    RoleDestination('Workers', LucideIcons.hardHat, AppRoutes.workers),
+    RoleDestination('Billing', LucideIcons.receiptText, AppRoutes.billings),
     RoleDestination(
       'Variation orders',
-      Icons.difference_outlined,
+      LucideIcons.gitCompare,
       AppRoutes.variationOrders,
     ),
-    RoleDestination('Retention', Icons.savings_outlined, AppRoutes.retention),
+    RoleDestination('Retention', LucideIcons.piggyBank, AppRoutes.retention),
     RoleDestination(
       'Expense reports',
-      Icons.summarize_outlined,
+      LucideIcons.chartColumn,
       AppRoutes.expenseReports,
     ),
     ...common,

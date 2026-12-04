@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/services/local_settings_service.dart';
 import '../../data/services/session_service.dart';
@@ -90,7 +91,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                             side: BorderSide(color: cs.outlineVariant),
                           ),
                         ),
-                        icon: const Icon(Icons.menu_rounded, size: 18),
+                        icon: const Icon(LucideIcons.panelLeft, size: 17),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),

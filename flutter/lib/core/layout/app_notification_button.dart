@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/services/notification_preferences_service.dart';
 import '../../data/services/notification_service.dart';
@@ -72,26 +73,22 @@ class _AppNotificationButtonState extends State<AppNotificationButton> {
         child: Material(
           color: cs.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: AppRadii.pillAll,
+            borderRadius: AppRadii.mdAll,
             side: BorderSide(color: cs.outlineVariant),
           ),
           child: InkWell(
             onTap: () => showNotificationsDialog(context),
-            borderRadius: AppRadii.pillAll,
+            borderRadius: AppRadii.mdAll,
             child: SizedBox(
               width: 36,
-              height: 34,
+              height: 36,
               child: Center(
                 child: Badge(
                   isLabelVisible: showBadge,
                   label: Text('$_unread'),
                   backgroundColor: cs.primary,
                   textColor: cs.onPrimary,
-                  child: Icon(
-                    Icons.notifications_none_rounded,
-                    size: 18,
-                    color: cs.onSurface,
-                  ),
+                  child: Icon(LucideIcons.bell, size: 16, color: cs.onSurface),
                 ),
               ),
             ),
@@ -105,30 +102,26 @@ class _AppNotificationButtonState extends State<AppNotificationButton> {
       child: Material(
         color: cs.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadii.pillAll,
+          borderRadius: AppRadii.mdAll,
           side: BorderSide(color: cs.outlineVariant),
         ),
         child: InkWell(
           onTap: () => showNotificationsDialog(context),
-          borderRadius: AppRadii.pillAll,
+          borderRadius: AppRadii.mdAll,
           child: Container(
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 13),
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.notifications_none_rounded,
-                  size: 16,
-                  color: cs.onSurface,
-                ),
+                Icon(LucideIcons.bell, size: 15, color: cs.onSurface),
                 const SizedBox(width: 7),
                 Text(
                   'Notifications',
                   style: TextStyle(
                     fontFamily: AppFonts.body,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
                     color: cs.onSurface,
                     height: 1.2,
                   ),

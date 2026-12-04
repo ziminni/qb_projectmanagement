@@ -7,30 +7,31 @@ abstract final class AppTextStyles {
   static const displaySmall = TextStyle(
     fontFamily: AppFonts.display,
     fontSize: 30,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.2,
-    letterSpacing: 0.2,
+    letterSpacing: -0.75,
     color: AppColors.textPrimary,
   );
   static const headlineSmall = TextStyle(
     fontFamily: AppFonts.display,
     fontSize: 24,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.25,
-    letterSpacing: 0.2,
+    letterSpacing: -0.6,
     color: AppColors.textPrimary,
   );
   static const titleLarge = TextStyle(
     fontFamily: AppFonts.display,
     fontSize: 18,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.3,
-    letterSpacing: 0.2,
+    letterSpacing: -0.4,
     color: AppColors.textPrimary,
   );
   static const titleMedium = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
+    letterSpacing: -0.2,
     height: 1.35,
     color: AppColors.textPrimary,
   );
@@ -51,25 +52,25 @@ abstract final class AppTextStyles {
     color: AppColors.textPrimary,
   );
   static const bodySmall = TextStyle(
-    fontSize: 12,
+    fontSize: 13,
     height: 1.4,
     color: AppColors.textSecondary,
   );
   static const labelLarge = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     letterSpacing: 0,
   );
   static const labelMedium = TextStyle(
     fontSize: 12,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.2,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
     color: AppColors.textSecondary,
   );
   static const labelSmall = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.4,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
     color: AppColors.textSecondary,
   );
 
@@ -83,7 +84,6 @@ abstract final class AppTextStyles {
 
   /// Tabular figures keep percentages and amounts aligned in lists.
   static const numeric = TextStyle(
-    // Figures stay in the body face: Cinzel numerals are hard to scan.
     fontFamily: AppFonts.body,
     fontFamilyFallback: AppFonts.fallback,
     fontFeatures: [FontFeature.tabularFigures()],

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/project.dart';
@@ -30,69 +30,77 @@ class AppProjectRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.warning),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    final shad = ShadTheme.of(context);
+    final cs = shad.colorScheme;
+    return ShadCard(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ShadBadge.outline(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.mark_email_unread_outlined),
-                const SizedBox(width: AppSpacing.sm),
-                Text('New project request', style: textTheme.labelLarge),
+                const Icon(LucideIcons.mail, size: 13),
+                const SizedBox(width: AppSpacing.xs),
+                const Text('New project request'),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(project.name, style: textTheme.titleMedium),
-            Text(
-              '${project.code} · ${project.location}',
-              style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(project.name, style: shad.textTheme.large),
+          const SizedBox(height: 2),
+          Text(
+            '${project.code} · ${project.location}',
+            style: shad.textTheme.muted,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const ShadSeparator.horizontal(margin: EdgeInsets.zero),
+          const SizedBox(height: AppSpacing.md),
+          AppInfoRow(
+            label: 'Schedule',
+            value: Formatters.dateRange(
+              project.startDate,
+              project.targetEndDate,
             ),
-            const SizedBox(height: AppSpacing.md),
+          ),
+          if (showAmount)
             AppInfoRow(
-              label: 'Schedule',
-              value: Formatters.dateRange(
-                project.startDate,
-                project.targetEndDate,
-              ),
+              label: 'Contract amount',
+              value: Formatters.peso(project.contractAmount),
             ),
-            if (showAmount)
-              AppInfoRow(
-                label: 'Contract amount',
-                value: Formatters.peso(project.contractAmount),
+          const SizedBox(height: AppSpacing.lg),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              ShadButton(
+                size: ShadButtonSize.sm,
+                enabled: !busy,
+                onPressed: onAccept,
+                leading: const Icon(LucideIcons.check, size: 15),
+                child: const Text('Accept'),
               ),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                FilledButton.icon(
-                  onPressed: busy ? null : onAccept,
-                  icon: const Icon(Icons.check),
-                  label: const Text('Accept'),
+              if (onRequestChanges != null)
+                ShadButton.outline(
+                  size: ShadButtonSize.sm,
+                  enabled: !busy,
+                  onPressed: onRequestChanges,
+                  leading: const Icon(LucideIcons.filePenLine, size: 15),
+                  child: const Text('Request changes'),
                 ),
-                if (onRequestChanges != null)
-                  OutlinedButton.icon(
-                    onPressed: busy ? null : onRequestChanges,
-                    icon: const Icon(Icons.edit_note),
-                    label: const Text('Request changes'),
-                  ),
-                TextButton.icon(
-                  onPressed: busy ? null : onDecline,
-                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
-                  icon: const Icon(Icons.close),
-                  label: const Text('Decline'),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ShadButton.ghost(
+                size: ShadButtonSize.sm,
+                enabled: !busy,
+                foregroundColor: cs.destructive,
+                hoverForegroundColor: cs.destructive,
+                onPressed: onDecline,
+                leading: Icon(LucideIcons.x, size: 15, color: cs.destructive),
+                child: const Text('Decline'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

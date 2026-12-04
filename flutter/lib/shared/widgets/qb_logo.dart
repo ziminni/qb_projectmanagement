@@ -59,7 +59,7 @@ class QbLogo extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontFamily: AppFonts.display,
+            fontFamily: AppFonts.brand,
             fontSize: size * 0.4,
             height: 1.1,
             fontWeight: FontWeight.w700,

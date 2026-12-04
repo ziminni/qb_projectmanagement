@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/models/app_role.dart';
 import '../../data/models/project.dart';
@@ -9,7 +10,6 @@ import '../../data/services/session_service.dart';
 import '../../routes/routes.dart';
 import '../../shared/widgets/app_empty_state.dart';
 import '../../shared/widgets/app_project_status_chip.dart';
-import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../di/service_locator.dart';
 import '../utils/formatters.dart';
@@ -161,8 +161,9 @@ class _ProjectDetailShellState extends State<ProjectDetailShell> {
                                     visualDensity: VisualDensity.compact,
                                     icon: Icon(
                                       _headerCollapsed
-                                          ? Icons.keyboard_arrow_down_rounded
-                                          : Icons.keyboard_arrow_up_rounded,
+                                          ? LucideIcons.chevronDown
+                                          : LucideIcons.chevronUp,
+                                      size: 16,
                                     ),
                                   ),
                                 ],
@@ -205,17 +206,17 @@ class _ProjectDetailShellState extends State<ProjectDetailShell> {
                                               children: [
                                                 _meta(
                                                   context,
-                                                  Icons.tag_rounded,
+                                                  LucideIcons.hash,
                                                   project.code,
                                                 ),
                                                 _meta(
                                                   context,
-                                                  Icons.place_outlined,
+                                                  LucideIcons.mapPin,
                                                   project.location,
                                                 ),
                                                 _meta(
                                                   context,
-                                                  Icons.event_outlined,
+                                                  LucideIcons.calendar,
                                                   Formatters.dateRange(
                                                     project.startDate,
                                                     project.targetEndDate,
@@ -264,20 +265,23 @@ class _ProjectDetailShellState extends State<ProjectDetailShell> {
     );
   }
 
-  Widget _meta(BuildContext context, IconData icon, String text) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 14, color: AppColors.textSecondary),
-      const SizedBox(width: 4),
-      Flexible(
-        child: Text(
-          text,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+  Widget _meta(BuildContext context, IconData icon, String text) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: muted),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            text,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: muted),
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }

@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// Monochrome color palette for the Queen Builders Construction Project
-/// Management System: crisp neutral white, zinc grays, and deep ink black.
+/// Colour tokens for the Queen Builders CPMS, mapped 1:1 to the shadcn/ui
+/// zinc palette (background, foreground, muted, border, destructive…).
 ///
 /// Widgets should prefer `Theme.of(context).colorScheme`; use these directly
 /// only for status slots the scheme does not define.
 abstract final class AppColors {
   AppColors._();
 
-  static const Color brandBlack = Color(0xFF0A0A0A);
+  static const Color brandBlack = Color(0xFF09090B);
   static const Color brandGold = Color(0xFF18181B);
   static const Color brandGoldLight = Color(0xFFF4F4F5);
   static const Color brandGoldText = Color(0xFF27272A);
@@ -16,18 +16,18 @@ abstract final class AppColors {
 
   static const Color background = Color(0xFFFAFAFA);
   static const Color cardBackground = Color(0xFFFFFFFF);
-  static const Color textPrimary = Color(0xFF0A0A0A);
-  static const Color textSecondary = Color(0xFF52525B);
+  static const Color textPrimary = Color(0xFF09090B); // foreground
+  static const Color textSecondary = Color(0xFF71717A); // muted-foreground
   static const Color disabled = Color(0xFFA1A1AA);
   static const Color selected = Color(0xFFF4F4F5);
 
-  static const Color border = Color(0xFFE4E4E7);
+  static const Color border = Color(0xFFE4E4E7); // border / input
 
   static const Color surfaceSunken = Color(0xFFF4F4F5);
   static const Color surfaceMuted = Color(0xFFE4E4E7);
   static const Color tableHeader = Color(0xFFF4F4F5);
 
-  static const Color chrome = Color(0xFF0A0A0A);
+  static const Color chrome = Color(0xFF09090B);
   static const Color chromeRaised = Color(0xFF171717);
   static const Color chromeBorder = Color(0xFF27272A);
   static const Color chromeText = Color(0xFFA1A1AA);
@@ -36,7 +36,7 @@ abstract final class AppColors {
   static const Color successTint = Color(0xFFF4F4F5);
   static const Color warningText = Color(0xFF3F3F46);
   static const Color warningTint = Color(0xFFF4F4F5);
-  static const Color errorText = Color(0xFF7F1D1D);
+  static const Color errorText = Color(0xFFDC2626); // destructive
   static const Color errorTint = Color(0xFFFEF2F2);
 
   static const Color primary = brandGold;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/services/local_settings_service.dart';
 import '../constants/app_colors.dart';
@@ -13,6 +14,36 @@ import 'app_motion.dart';
 import 'app_text_theme.dart';
 
 abstract final class AppTheme {
+  static ShadThemeData shadForSettings(
+    LocalSettingsService settings,
+    Brightness brightness,
+  ) {
+    final palette = settings.accent;
+    final customAccent = palette != AppAccentPalette.gold;
+    final colorScheme = brightness == Brightness.dark
+        ? (customAccent
+              ? const ShadZincColorScheme.dark().copyWith(
+                  primary: palette.primary,
+                  primaryForeground: palette.onPrimary,
+                  ring: palette.primary,
+                )
+              : const ShadZincColorScheme.dark())
+        : const ShadZincColorScheme.light().copyWith(
+            background: settings.appearance == AppAppearanceMode.light
+                ? const Color(0xFFF6F7F9)
+                : AppColors.background,
+            primary: palette.primary,
+            primaryForeground: palette.onPrimary,
+            ring: palette.primary,
+          );
+    return ShadThemeData(
+      brightness: brightness,
+      colorScheme: colorScheme,
+      textTheme: ShadTextTheme(family: AppFonts.body),
+      radius: AppRadii.lgAll,
+    );
+  }
+
   static ThemeData forSettings(LocalSettingsService settings) {
     final palette = settings.accent;
     final accent = palette.primary;
@@ -20,12 +51,13 @@ abstract final class AppTheme {
     final density = settings.displayComfort.density;
 
     if (settings.appearance == AppAppearanceMode.dark) {
-      const darkBg = Color(0xFF121110);
-      const darkSurface = Color(0xFF1A1917);
-      const darkSurfaceRaised = Color(0xFF24221F);
-      const darkBorder = Color(0xFF33302B);
-      const darkText = Color(0xFFF5F3EE);
-      const darkMuted = Color(0xFFB5AFA3);
+      // shadcn/ui zinc (dark).
+      const darkBg = Color(0xFF09090B);
+      const darkSurface = Color(0xFF09090B);
+      const darkSurfaceRaised = Color(0xFF18181B);
+      const darkBorder = Color(0xFF27272A);
+      const darkText = Color(0xFFFAFAFA);
+      const darkMuted = Color(0xFFA1A1AA);
 
       final darkScheme = ColorScheme.dark(
         primary: accent,
@@ -37,12 +69,12 @@ abstract final class AppTheme {
         surface: darkSurface,
         onSurface: darkText,
         onSurfaceVariant: darkMuted,
-        outline: const Color(0xFF45413A),
+        outline: const Color(0xFF3F3F46),
         outlineVariant: darkBorder,
         surfaceContainerLowest: darkBg,
         surfaceContainerLow: darkSurface,
         surfaceContainer: darkSurfaceRaised,
-        surfaceContainerHighest: const Color(0xFF2E2B26),
+        surfaceContainerHighest: const Color(0xFF27272A),
       );
 
       return ThemeData(
@@ -89,21 +121,52 @@ abstract final class AppTheme {
           hintStyle: const TextStyle(color: darkMuted),
         ),
         filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: accent,
-            foregroundColor: onAccent,
-            shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
+          style: AppButtonTheme.primary(
+            accent == AppColors.primary ? darkText : accent,
+            accent == AppColors.primary ? darkSurfaceRaised : onAccent,
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: AppButtonTheme.elevated.style!.copyWith(
+            backgroundColor: const WidgetStatePropertyAll(darkBorder),
+            foregroundColor: const WidgetStatePropertyAll(darkText),
+            iconColor: const WidgetStatePropertyAll(darkText),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: darkText,
-            side: const BorderSide(color: darkBorder),
-            shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
+          style: AppButtonTheme.outlined.style!.copyWith(
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.hovered) ? darkBorder : darkBg,
+            ),
+            foregroundColor: const WidgetStatePropertyAll(darkText),
+            iconColor: const WidgetStatePropertyAll(darkText),
+            side: const WidgetStatePropertyAll(BorderSide(color: darkBorder)),
           ),
         ),
         textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(foregroundColor: palette.light),
+          style: AppButtonTheme.text.style!.copyWith(
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.hovered)
+                  ? darkBorder
+                  : Colors.transparent,
+            ),
+            foregroundColor: const WidgetStatePropertyAll(darkText),
+            iconColor: const WidgetStatePropertyAll(darkText),
+          ),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: AppButtonTheme.icon.style!.copyWith(
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.hovered)
+                  ? darkBorder
+                  : Colors.transparent,
+            ),
+            foregroundColor: const WidgetStatePropertyAll(darkText),
+          ),
+        ),
+        textTheme: AppTextTheme.light.apply(
+          bodyColor: darkText,
+          displayColor: darkText,
         ),
         chipTheme: ChipThemeData(
           backgroundColor: darkSurfaceRaised,
@@ -141,14 +204,13 @@ abstract final class AppTheme {
         ),
         switchTheme: SwitchThemeData(
           thumbColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? onAccent : darkMuted,
+            (s) => s.contains(WidgetState.selected) ? darkBg : darkMuted,
           ),
           trackColor: WidgetStateProperty.resolveWith(
-            (s) =>
-                s.contains(WidgetState.selected) ? accent : darkSurfaceRaised,
+            (s) => s.contains(WidgetState.selected) ? darkText : darkBorder,
           ),
           trackOutlineColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? accent : darkBorder,
+            (s) => Colors.transparent,
           ),
         ),
         snackBarTheme: light.snackBarTheme,
@@ -172,26 +234,17 @@ abstract final class AppTheme {
         secondary: palette.light,
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: accent,
-          foregroundColor: onAccent,
-        ),
+        style: AppButtonTheme.primary(accent, onAccent),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? onAccent
-              : AppColors.textSecondary,
-        ),
+        thumbColor: WidgetStateProperty.resolveWith((s) => AppColors.surface),
         trackColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? accent
               : AppColors.surfaceMuted,
         ),
         trackOutlineColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? accent
-              : AppColors.borderStrong,
+          (_) => Colors.transparent,
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -232,9 +285,9 @@ abstract final class AppTheme {
       titleSpacing: 24,
       titleTextStyle: TextStyle(
         fontFamily: AppFonts.display,
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.3,
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.4,
         color: AppColors.textPrimary,
       ),
       shape: Border(bottom: BorderSide(color: AppColors.border)),
@@ -245,19 +298,14 @@ abstract final class AppTheme {
     elevatedButtonTheme: AppButtonTheme.elevated,
     outlinedButtonTheme: AppButtonTheme.outlined,
     textButtonTheme: AppButtonTheme.text,
-    iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(
-        foregroundColor: AppColors.textSecondary,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
-      ),
-    ),
+    iconButtonTheme: AppButtonTheme.icon,
     listTileTheme: const ListTileThemeData(
       contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 2),
       iconColor: AppColors.textSecondary,
       titleTextStyle: TextStyle(
         fontFamily: AppFonts.body,
         fontSize: 14,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: AppColors.textPrimary,
       ),
       subtitleTextStyle: TextStyle(
@@ -270,13 +318,14 @@ abstract final class AppTheme {
     tabBarTheme: const TabBarThemeData(
       labelColor: AppColors.brandBlack,
       unselectedLabelColor: AppColors.textSecondary,
-      indicatorColor: AppColors.brandGold,
+      indicatorColor: AppColors.textPrimary,
       indicatorSize: TabBarIndicatorSize.label,
+      overlayColor: WidgetStatePropertyAll(Colors.transparent),
       dividerColor: AppColors.border,
       labelStyle: TextStyle(
         fontFamily: AppFonts.body,
         fontSize: 14,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
       unselectedLabelStyle: TextStyle(
         fontFamily: AppFonts.body,
@@ -287,95 +336,190 @@ abstract final class AppTheme {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surface,
-      selectedColor: AppColors.primaryContainer,
+      selectedColor: AppColors.primary,
+      secondarySelectedColor: AppColors.primary,
+      checkmarkColor: AppColors.onPrimary,
       side: const BorderSide(color: AppColors.border),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadii.pillAll),
-      labelStyle: AppTextStyles.labelLarge.copyWith(
-        fontFamily: AppFonts.body,
-        color: AppColors.textPrimary,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
+      labelStyle: WidgetStateTextStyle.resolveWith(
+        (s) => AppTextStyles.labelLarge.copyWith(
+          fontFamily: AppFonts.body,
+          fontSize: 13,
+          color: s.contains(WidgetState.selected)
+              ? AppColors.onPrimary
+              : AppColors.textPrimary,
+        ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      showCheckmark: false,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        selectedBackgroundColor: AppColors.primaryContainer,
-        selectedForegroundColor: AppColors.onPrimaryContainer,
+        backgroundColor: AppColors.surfaceSunken,
+        foregroundColor: AppColors.textSecondary,
+        selectedBackgroundColor: AppColors.surface,
+        selectedForegroundColor: AppColors.textPrimary,
         side: const BorderSide(color: AppColors.border),
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
+        textStyle: const TextStyle(
+          fontFamily: AppFonts.body,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     ),
+    // shadcn Dialog: bordered, rounded-lg, shadow-lg, semibold title,
+    // muted description.
     dialogTheme: const DialogThemeData(
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: AppRadii.xlAll),
+      elevation: 8,
+      shadowColor: Color(0x26000000),
+      barrierColor: Color(0x80000000),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadii.xlAll,
+        side: BorderSide(color: AppColors.border),
+      ),
       titleTextStyle: TextStyle(
         fontFamily: AppFonts.body,
         fontSize: 18,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.4,
         color: AppColors.textPrimary,
       ),
-    ),
-    snackBarTheme: const SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.brandBlack,
       contentTextStyle: TextStyle(
         fontFamily: AppFonts.body,
-        color: Colors.white,
+        fontSize: 14,
+        height: 1.45,
+        color: AppColors.textSecondary,
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      dragHandleColor: AppColors.surfaceMuted,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
+      ),
+    ),
+    // shadcn Table: muted header text, hairline rows, muted hover.
+    dataTableTheme: DataTableThemeData(
+      headingTextStyle: const TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: AppColors.textSecondary,
+      ),
+      dataTextStyle: const TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 14,
+        color: AppColors.textPrimary,
+      ),
+      headingRowHeight: 44,
+      dividerThickness: 1,
+      horizontalMargin: 16,
+      columnSpacing: 24,
+      dataRowColor: WidgetStateProperty.resolveWith(
+        (s) =>
+            s.contains(WidgetState.hovered) || s.contains(WidgetState.selected)
+            ? AppColors.surfaceSunken.withValues(alpha: 0.6)
+            : null,
+      ),
+    ),
+    // shadcn Sonner/Toast: white card, border, soft shadow, dark text.
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.surface,
+      elevation: 6,
+      actionTextColor: AppColors.textPrimary,
+      closeIconColor: AppColors.textSecondary,
+      contentTextStyle: TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 14,
+        color: AppColors.textPrimary,
         fontWeight: FontWeight.w500,
       ),
-      shape: RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
-      width: 440,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadii.mdAll,
+        side: BorderSide(color: AppColors.border),
+      ),
+      width: 400,
     ),
     tooltipTheme: const TooltipThemeData(
       decoration: BoxDecoration(
-        color: AppColors.brandBlack,
+        color: AppColors.primary,
         borderRadius: AppRadii.smAll,
       ),
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       textStyle: TextStyle(
         fontFamily: AppFonts.body,
-        color: AppColors.brandGoldLight,
+        color: AppColors.onPrimary,
         fontSize: 12,
       ),
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected)
-            ? AppColors.brandGoldLight
-            : AppColors.textSecondary,
-      ),
+      thumbColor: const WidgetStatePropertyAll(AppColors.surface),
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)
-            ? AppColors.brandBlack
+            ? AppColors.primary
             : AppColors.surfaceMuted,
       ),
-      trackOutlineColor: WidgetStateProperty.resolveWith(
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
+    // shadcn Checkbox: 16px, rounded-sm, primary border and fill.
+    checkboxTheme: CheckboxThemeData(
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(4)),
+      ),
+      side: const BorderSide(color: AppColors.primary),
+      fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)
-            ? AppColors.brandBlack
+            ? AppColors.primary
+            : Colors.transparent,
+      ),
+      checkColor: const WidgetStatePropertyAll(AppColors.onPrimary),
+    ),
+    radioTheme: RadioThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? AppColors.primary
             : AppColors.borderStrong,
       ),
     ),
-    checkboxTheme: CheckboxThemeData(
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(5)),
-      ),
-      side: const BorderSide(color: AppColors.borderStrong, width: 1.5),
-      checkColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? AppColors.brandBlack
-            : AppColors.textSecondary,
-      ),
-    ),
+    // shadcn DropdownMenu / Popover.
     popupMenuTheme: const PopupMenuThemeData(
       color: AppColors.surface,
       surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      shadowColor: Color(0x1A000000),
+      menuPadding: EdgeInsets.all(4),
+      textStyle: TextStyle(
+        fontFamily: AppFonts.body,
+        fontSize: 14,
+        color: AppColors.textPrimary,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadii.mdAll,
         side: BorderSide(color: AppColors.border),
       ),
     ),
+    menuTheme: const MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(AppColors.surface),
+        surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
+        elevation: WidgetStatePropertyAll(6),
+        shadowColor: WidgetStatePropertyAll(Color(0x1A000000)),
+        padding: WidgetStatePropertyAll(EdgeInsets.all(4)),
+        side: WidgetStatePropertyAll(BorderSide(color: AppColors.border)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
+        ),
+      ),
+    ),
     navigationRailTheme: const NavigationRailThemeData(
       backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.brandGoldLight,
+      indicatorColor: AppColors.surfaceSunken,
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.progressFill,

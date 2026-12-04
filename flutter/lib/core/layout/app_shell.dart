@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/models/app_role.dart';
 import '../../data/services/local_settings_service.dart';
 import '../../data/services/session_service.dart';
 import '../../routes/routes.dart';
-import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
 import '../di/service_locator.dart';
 import 'app_sidebar.dart';
@@ -40,25 +40,18 @@ class AppBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ShadTheme.maybeOf(context) != null) {
+      return ShadButton.ghost(
+        size: ShadButtonSize.sm,
+        onPressed: onPressed,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        leading: const Icon(LucideIcons.arrowLeft, size: 16),
+        child: const Text('Back'),
+      );
+    }
     return TextButton.icon(
       onPressed: onPressed,
-      style: ButtonStyle(
-        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-        side: const WidgetStatePropertyAll(BorderSide.none),
-        elevation: const WidgetStatePropertyAll(0),
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs,
-            vertical: AppSpacing.xs,
-          ),
-        ),
-        overlayColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.hovered)
-              ? AppColors.surfaceMuted
-              : Colors.transparent,
-        ),
-      ),
-      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+      icon: const Icon(LucideIcons.arrowLeft, size: 16),
       label: const Text('Back'),
     );
   }

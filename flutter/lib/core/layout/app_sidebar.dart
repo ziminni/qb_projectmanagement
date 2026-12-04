@@ -395,7 +395,7 @@ class _SidebarBrandHeader extends StatelessWidget {
                       Text(
                         'QUEEN BUILDERS',
                         style: TextStyle(
-                          fontFamily: AppFonts.display,
+                          fontFamily: AppFonts.brand,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                           color: finish.selectedText,

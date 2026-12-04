@@ -47,6 +47,9 @@ dependencies:
   image: ">=4.5.0 <4.11.0"
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
+  # Pinned below 0.60: 0.60+ moves to the standalone material_ui package,
+  # which would require migrating every flutter/material import in the app.
+  shadcn_ui: ">=0.59.0 <0.60.0"
 
 dev_dependencies:
   flutter_test:
@@ -74,6 +77,7 @@ flutter:
 
   assets:
     - assets/images/qb_logo.png
+    - assets/images/landing_frame.jpg
 
   fonts:
     - family: OpenSans
@@ -88,6 +92,26 @@ flutter:
       fonts:
         - asset: assets/fonts/Roboto-Regular.ttf
         - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow-Regular.ttf
+        - asset: assets/fonts/Barlow-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Barlow-SemiBold.ttf
+          weight: 600
+    - family: BarlowCondensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowCondensed-Bold.ttf
+          weight: 700
+    - family: Kalam
+      fonts:
+        - asset: assets/fonts/Kalam-Regular.ttf
+        - asset: assets/fonts/Kalam-Bold.ttf
           weight: 700
     - family: Cinzel
       fonts:

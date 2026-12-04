@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
 
+/// Corner radii on the shadcn/ui scale (`--radius: 0.5rem`).
 abstract final class AppRadii {
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 20;
+  /// Small controls: checkboxes, badges in tables, tooltips.
+  static const double sm = 6;
+
+  /// Buttons, inputs, menus.
+  static const double md = 8;
+
+  /// Cards and panels.
+  static const double lg = 10;
+
+  /// Dialogs and sheets.
+  static const double xl = 12;
   static const double pill = 999;
 
   static const smAll = BorderRadius.all(Radius.circular(sm));
