@@ -1,15 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_fonts.dart';
-import '../../../core/constants/app_radii.dart';
-import '../../../core/constants/app_spacing.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../shared/widgets/qb_logo.dart';
 import '../../auth/widgets/login_dialog.dart';
 
 /// Pre-login landing page for the Queen Builders Construction Project
-/// Management System. "Login" anywhere on the page opens the sign-in modal.
+/// Management System, designed around the Ikebana Ma Alcove visual system:
+/// warm plaster ground, generous negative space (ma), weathered charcoal ink,
+/// dark bronze architectural rules, and iris-blue primary actions.
 class LandingPage extends StatefulWidget {
   const LandingPage({super.key});
 
@@ -17,7 +18,7 @@ class LandingPage extends StatefulWidget {
   State<LandingPage> createState() => _LandingPageState();
 }
 
-/// The sections the nav bar and footer can jump to.
+/// The sections the navigation bar and footer can jump to.
 enum LandingSection {
   home('Overview'),
   capabilities('Capabilities'),
@@ -28,14 +29,75 @@ enum LandingSection {
   final String label;
 }
 
+// ---------------------------------------------------------------------------
+// Palette & typography tokens (Ikebana Ma Alcove)
+// ---------------------------------------------------------------------------
+
+abstract final class _Alcove {
+  static const plaster = Color(0xFFF3EFEA);
+  static const plasterDeep = Color(0xFFE9E3DA);
+  static const ink = Color(0xFF2B2723);
+  static const inkMuted = Color(0xFF6B635B);
+  static const iris = Color(0xFF254E9B);
+  static const irisHover = Color(0xFF1D3F7E);
+  static const bronze = Color(0xFF6E563F);
+  static const bronzeRule = Color(0xFFD5CCC0);
+
+  static const _fallback = AppFonts.fallback;
+
+  static TextStyle display(
+    double size, {
+    FontWeight weight = FontWeight.w700,
+    Color color = ink,
+    double height = 1.02,
+    double letterSpacing = -0.6,
+  }) => TextStyle(
+    fontFamily: 'BarlowCondensed',
+    fontFamilyFallback: _fallback,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
+
+  static TextStyle body(
+    double size, {
+    FontWeight weight = FontWeight.w400,
+    Color color = ink,
+    double height = 1.55,
+    double letterSpacing = 0,
+  }) => TextStyle(
+    fontFamily: 'Barlow',
+    fontFamilyFallback: _fallback,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
+}
+
+const _still = bool.fromEnvironment('LANDING_STILL');
 const _navHeight = 72.0;
+const _wideBreak = 900.0;
+const _maxContentWidth = 1240.0;
+
+bool _isWide(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= _wideBreak;
+
+bool _calm(BuildContext context) =>
+    _still || MediaQuery.disableAnimationsOf(context);
+
+// ---------------------------------------------------------------------------
+// Page scaffold
+// ---------------------------------------------------------------------------
 
 class _LandingPageState extends State<LandingPage> {
   final _scroll = ScrollController();
   final _keys = {for (final s in LandingSection.values) s: GlobalKey()};
   bool _scrolled = false;
   bool _menuOpen = false;
-  LandingSection _active = LandingSection.home;
 
   @override
   void initState() {
@@ -44,19 +106,8 @@ class _LandingPageState extends State<LandingPage> {
   }
 
   void _onScroll() {
-    final scrolled = _scroll.offset > 12;
-    var active = LandingSection.home;
-    for (final s in LandingSection.values) {
-      final box = _keys[s]!.currentContext?.findRenderObject() as RenderBox?;
-      if (box == null || !box.attached) continue;
-      if (box.localToGlobal(Offset.zero).dy <= _navHeight + 140) active = s;
-    }
-    if (scrolled != _scrolled || active != _active) {
-      setState(() {
-        _scrolled = scrolled;
-        _active = active;
-      });
-    }
+    final scrolled = _scroll.hasClients && _scroll.offset > 8;
+    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
   }
 
   @override
@@ -72,12 +123,14 @@ class _LandingPageState extends State<LandingPage> {
     if (box == null || !_scroll.hasClients) return;
     final target = section == LandingSection.home
         ? 0.0
-        : (_scroll.offset + box.localToGlobal(Offset.zero).dy - _navHeight)
+        : (_scroll.offset + box.localToGlobal(Offset.zero).dy - _navHeight - 24)
               .clamp(0.0, _scroll.position.maxScrollExtent);
     _scroll.animateTo(
       target,
-      duration: const Duration(milliseconds: 620),
-      curve: Curves.easeOutCubic,
+      duration: _calm(context)
+          ? const Duration(milliseconds: 1)
+          : const Duration(milliseconds: 600),
+      curve: Curves.easeOutQuart,
     );
   }
 
@@ -93,26 +146,42 @@ class _LandingPageState extends State<LandingPage> {
         KeyedSubtree(key: _keys[s], child: child);
 
     return Scaffold(
-      backgroundColor: AppColors.chrome,
+      backgroundColor: _Alcove.plaster,
       body: Stack(
         children: [
-          SingleChildScrollView(
-            controller: _scroll,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                keyed(
-                  LandingSection.home,
-                  HeroSection(
-                    onLogin: _login,
-                    onExplore: () => _goTo(LandingSection.capabilities),
-                  ),
+          ScrollbarTheme(
+            data: ScrollbarThemeData(
+              thumbColor: WidgetStatePropertyAll(
+                _Alcove.bronze.withValues(alpha: 0.35),
+              ),
+              thickness: const WidgetStatePropertyAll(6),
+              radius: const Radius.circular(3),
+            ),
+            child: Scrollbar(
+              controller: _scroll,
+              child: SingleChildScrollView(
+                controller: _scroll,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: _navHeight),
+                    keyed(
+                      LandingSection.home,
+                      _HeroSection(
+                        onLogin: _login,
+                        onExplore: () => _goTo(LandingSection.capabilities),
+                      ),
+                    ),
+                    keyed(
+                      LandingSection.capabilities,
+                      const _CapabilitiesSection(),
+                    ),
+                    keyed(LandingSection.roles, const _RolesWorkflowSection()),
+                    keyed(LandingSection.faq, const _FaqSection()),
+                    _FooterSection(onLogin: _login, onNavigate: _goTo),
+                  ],
                 ),
-                keyed(LandingSection.capabilities, const _CapabilitiesSection()),
-                keyed(LandingSection.roles, const _RolesSection()),
-                keyed(LandingSection.faq, const _FaqSection()),
-                _FooterSection(onLogin: _login, onNavigate: _goTo),
-              ],
+              ),
             ),
           ),
           Positioned(
@@ -121,7 +190,6 @@ class _LandingPageState extends State<LandingPage> {
             right: 0,
             child: NavBar(
               elevated: _scrolled || _menuOpen,
-              active: _active,
               isWide: wide,
               menuOpen: _menuOpen,
               onLogin: _login,
@@ -145,16 +213,8 @@ class _LandingPageState extends State<LandingPage> {
                     fit: StackFit.expand,
                     children: [...previous, ?current],
                   ),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween(
-                        begin: const Offset(0, -0.02),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  ),
+                  transitionBuilder: (child, animation) =>
+                      FadeTransition(opacity: animation, child: child),
                   child: _menuOpen
                       ? _MobileMenu(
                           key: const ValueKey('menu'),
@@ -172,140 +232,13 @@ class _LandingPageState extends State<LandingPage> {
 }
 
 // ---------------------------------------------------------------------------
-// Layout & Typography Primitives
-// ---------------------------------------------------------------------------
-
-bool _isWide(BuildContext context) =>
-    MediaQuery.sizeOf(context).width >= AppSpacing.wideBreakpoint;
-
-double _gutter(BuildContext context) {
-  final width = MediaQuery.sizeOf(context).width;
-  const maxWidth = 1140.0;
-  return width > maxWidth + 2 * AppSpacing.xl
-      ? (width - maxWidth) / 2
-      : (width >= 600 ? AppSpacing.xl : AppSpacing.lg);
-}
-
-const _body = AppFonts.body;
-const _display = AppFonts.display;
-
-class _Band extends StatelessWidget {
-  const _Band({
-    required this.color,
-    required this.child,
-    this.top,
-    this.bottom,
-  });
-
-  final Color color;
-  final Widget child;
-  final double? top, bottom;
-
-  @override
-  Widget build(BuildContext context) {
-    final v = _isWide(context) ? 104.0 : 68.0;
-    final side = _gutter(context);
-    return ColoredBox(
-      color: color,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(side, top ?? v, side, bottom ?? v),
-        child: child,
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({
-    required this.title,
-    required this.subtitle,
-    this.onDark = false,
-  });
-
-  final String title;
-  final String subtitle;
-  final bool onDark;
-
-  @override
-  Widget build(BuildContext context) {
-    final wide = _isWide(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 620),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: _display,
-              fontSize: wide ? 36 : 26,
-              height: 1.15,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-              color: onDark ? const Color(0xFFF6F4EE) : AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontFamily: _body,
-              fontSize: 15.5,
-              height: 1.65,
-              color: onDark ? const Color(0xFFB5AFA3) : AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BrassButton extends StatelessWidget {
-  const _BrassButton({
-    required this.label,
-    required this.onPressed,
-    this.large = false,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-  final bool large;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.brandGold,
-        foregroundColor: AppColors.brandBlack,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadii.mdAll),
-        padding: EdgeInsets.symmetric(
-          horizontal: large ? 26 : 20,
-          vertical: large ? 17 : 12,
-        ),
-        textStyle: TextStyle(
-          fontFamily: _body,
-          fontSize: large ? 15 : 13.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
-        ),
-      ),
-      child: Text(label),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Navigation Bar
+// Top navigation bar (preserves NavBar + tappable "Login" contract)
 // ---------------------------------------------------------------------------
 
 class NavBar extends StatelessWidget {
   const NavBar({
     super.key,
     required this.elevated,
-    required this.active,
     required this.isWide,
     required this.menuOpen,
     required this.onLogin,
@@ -313,94 +246,118 @@ class NavBar extends StatelessWidget {
     required this.onMenuToggle,
   });
 
-  final bool elevated;
-  final LandingSection active;
-  final bool isWide, menuOpen;
+  final bool elevated, isWide, menuOpen;
   final VoidCallback onLogin, onMenuToggle;
   final ValueChanged<LandingSection> onNavigate;
 
   @override
   Widget build(BuildContext context) {
-    final side = _gutter(context);
-    final onDarkHeader = !elevated && !menuOpen;
-
-    final logo = MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => onNavigate(LandingSection.home),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: QbLogo(
-            size: isWide ? 38 : 34,
-            onDark: onDarkHeader,
-            tagline: 'Construction PMS',
-          ),
-        ),
-      ),
-    );
-
+    final horizontalPad = isWide ? 48.0 : 20.0;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      duration: AppMotion.fast,
       height: _navHeight,
-      padding: EdgeInsets.symmetric(horizontal: side),
       decoration: BoxDecoration(
-        color: onDarkHeader
-            ? const Color(0xCC090908)
-            : AppColors.surface.withValues(alpha: 0.97),
-        border: Border(
-          bottom: BorderSide(
-            color: onDarkHeader
-                ? Colors.white.withValues(alpha: 0.08)
-                : AppColors.border,
-          ),
+        color: _Alcove.plaster.withValues(alpha: 0.96),
+        border: const Border(
+          bottom: BorderSide(color: _Alcove.bronzeRule, width: 1),
         ),
-        boxShadow: elevated && !menuOpen
-            ? const [
+        boxShadow: elevated
+            ? [
                 BoxShadow(
-                  color: Color(0x12050505),
-                  blurRadius: 20,
-                  offset: Offset(0, 6),
+                  color: _Alcove.ink.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
                 ),
               ]
             : null,
       ),
-      child: Row(
-        children: [
-          if (isWide)
-            logo
-          else
-            Expanded(
-              child: Align(alignment: Alignment.centerLeft, child: logo),
-            ),
-          if (isWide) ...[
-            const Spacer(),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+            child: Row(
               children: [
-                for (final s in LandingSection.values)
-                  _NavLink(
-                    label: s.label,
-                    selected: s == active,
-                    onDark: onDarkHeader,
-                    onTap: () => onNavigate(s),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _BrandMark(
+                      onPressed: () => onNavigate(LandingSection.home),
+                    ),
                   ),
+                ),
+                if (isWide) ...[
+                  const SizedBox(width: 12),
+                  for (final s in LandingSection.values) ...[
+                    _NavLink(label: s.label, onPressed: () => onNavigate(s)),
+                    const SizedBox(width: 24),
+                  ],
+                  const SizedBox(width: 8),
+                  _PrimaryButton(
+                    label: 'Login',
+                    compact: true,
+                    onPressed: onLogin,
+                  ),
+                ] else ...[
+                  const SizedBox(width: 8),
+                  _PrimaryButton(
+                    label: 'Login',
+                    compact: true,
+                    onPressed: onLogin,
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    tooltip: menuOpen ? 'Close menu' : 'Open menu',
+                    onPressed: onMenuToggle,
+                    icon: Icon(
+                      menuOpen ? Icons.close_rounded : Icons.menu_rounded,
+                      color: _Alcove.ink,
+                    ),
+                  ),
+                ],
               ],
             ),
-            const SizedBox(width: AppSpacing.xl),
-          ] else ...[
-            IconButton(
-              tooltip: menuOpen ? 'Close menu' : 'Menu',
-              onPressed: onMenuToggle,
-              icon: Icon(
-                menuOpen ? Icons.close_rounded : Icons.menu_rounded,
-                color: onDarkHeader ? Colors.white : AppColors.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BrandMark extends StatelessWidget {
+  const _BrandMark({required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return _InteractiveRegion(
+      semanticLabel: 'Queen Builders home',
+      onPressed: onPressed,
+      builder: (hovered, focused) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            QbLogo.asset,
+            height: 34,
+            filterQuality: FilterQuality.medium,
+            semanticLabel: 'Queen Builders logo',
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'QUEEN BUILDERS',
+                style: _Alcove.display(
+                  20,
+                  weight: FontWeight.w700,
+                  letterSpacing: 1.0,
+                  color: hovered || focused ? _Alcove.iris : _Alcove.ink,
+                ),
               ),
             ),
-            const SizedBox(width: AppSpacing.xs),
-          ],
-          _BrassButton(label: 'Login', onPressed: onLogin),
+          ),
         ],
       ),
     );
@@ -408,41 +365,32 @@ class NavBar extends StatelessWidget {
 }
 
 class _NavLink extends StatelessWidget {
-  const _NavLink({
-    required this.label,
-    required this.onTap,
-    required this.selected,
-    required this.onDark,
-  });
-
+  const _NavLink({required this.label, required this.onPressed});
   final String label;
-  final VoidCallback onTap;
-  final bool selected;
-  final bool onDark;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected
-        ? (onDark ? AppColors.brandGoldLight : AppColors.brandBlack)
-        : (onDark ? const Color(0xFFBDB6A6) : AppColors.textSecondary);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: TextButton(
-        onPressed: onTap,
-        style: TextButton.styleFrom(
-          foregroundColor: fg,
-          backgroundColor: Colors.transparent,
-          side: BorderSide.none,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          shape: const RoundedRectangleBorder(borderRadius: AppRadii.smAll),
-          textStyle: TextStyle(
-            fontFamily: _body,
-            fontSize: 13.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
+    return _InteractiveRegion(
+      semanticLabel: label,
+      onPressed: onPressed,
+      builder: (hovered, focused) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Text(
+          label,
+          style:
+              _Alcove.body(
+                15,
+                weight: FontWeight.w500,
+                color: hovered || focused ? _Alcove.iris : _Alcove.ink,
+              ).copyWith(
+                decoration: hovered || focused
+                    ? TextDecoration.underline
+                    : null,
+                decorationColor: _Alcove.iris,
+                decorationThickness: 1.5,
+              ),
         ),
-        child: Text(label),
       ),
     );
   }
@@ -461,300 +409,58 @@ class _MobileMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        children: [
-          for (final s in LandingSection.values) ...[
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(vertical: 4),
-              title: Text(
-                s.label,
-                style: const TextStyle(
-                  fontFamily: _body,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+      color: _Alcove.plaster,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final s in LandingSection.values)
+              InkWell(
+                onTap: () => onNavigate(s),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: _Alcove.bronzeRule),
+                    ),
+                  ),
+                  child: Text(
+                    s.label,
+                    style: _Alcove.display(28, weight: FontWeight.w600),
+                  ),
                 ),
               ),
-              trailing: const Icon(
-                Icons.arrow_forward_rounded,
-                size: 18,
-                color: AppColors.textSecondary,
-              ),
-              onTap: () => onNavigate(s),
+            const SizedBox(height: 28),
+            _PrimaryButton(
+              label: 'SIGN IN TO YOUR WORKSPACE',
+              onPressed: onLogin,
             ),
-            const Divider(color: AppColors.border, height: 1),
           ],
-          const SizedBox(height: AppSpacing.xl),
-          _BrassButton(
-            label: 'Login to Your Account',
-            onPressed: onLogin,
-            large: true,
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// 1. Full-Viewport Editorial Hero
+// Hero: Asymmetric Alcove Split (comp-1)
 // ---------------------------------------------------------------------------
 
-class HeroSection extends StatelessWidget {
-  const HeroSection({
-    super.key,
-    required this.onLogin,
-    required this.onExplore,
-  });
-
+class _HeroSection extends StatefulWidget {
+  const _HeroSection({required this.onLogin, required this.onExplore});
   final VoidCallback onLogin, onExplore;
 
   @override
-  Widget build(BuildContext context) {
-    final wide = _isWide(context);
-    final side = _gutter(context);
-    final screenHeight = MediaQuery.sizeOf(context).height;
-
-    final mainCopy = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text.rich(
-          const TextSpan(
-            children: [
-              TextSpan(text: 'Building Better.\n'),
-              TextSpan(
-                text: 'Managing Smarter.',
-                style: TextStyle(color: AppColors.brandGoldLight),
-              ),
-            ],
-          ),
-          style: TextStyle(
-            fontFamily: _display,
-            fontSize: wide ? 54 : 34,
-            height: 1.08,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
-            color: const Color(0xFFF8F6F0),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500),
-          child: Text(
-            'A quiet, centralized workspace for Queen Builders — keeping project schedules, site reports, materials, and budgets aligned from ground-breaking to handover.',
-            style: TextStyle(
-              fontFamily: _body,
-              fontSize: wide ? 17 : 15.5,
-              height: 1.65,
-              color: const Color(0xFFC8C2B6),
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _BrassButton(
-              label: 'Login to Your Account',
-              onPressed: onLogin,
-              large: true,
-            ),
-            TextButton.icon(
-              onPressed: onExplore,
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFFEAE5DA),
-                backgroundColor: Colors.transparent,
-                side: BorderSide.none,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 16,
-                ),
-                textStyle: const TextStyle(
-                  fontFamily: _body,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              icon: const Icon(Icons.arrow_downward_rounded, size: 17),
-              label: const Text('Explore capabilities'),
-            ),
-          ],
-        ),
-      ],
-    );
-
-    final assuranceStrip = Container(
-      padding: const EdgeInsets.only(top: AppSpacing.xl),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-        ),
-      ),
-      child: const Wrap(
-        spacing: AppSpacing.xxl,
-        runSpacing: AppSpacing.md,
-        children: [
-          _HeroAssurance(Icons.verified_user_outlined, 'Role-based access'),
-          _HeroAssurance(Icons.hub_outlined, 'Single source of truth'),
-          _HeroAssurance(
-            Icons.lock_outline_rounded,
-            'Authorized Queen Builders personnel',
-          ),
-        ],
-      ),
-    );
-
-    return Container(
-      constraints: BoxConstraints(minHeight: screenHeight),
-      color: const Color(0xFF090908),
-      child: Stack(
-        children: [
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(painter: _HeroBlueprintPainter()),
-              ),
-            ),
-          ),
-          Container(
-            constraints: BoxConstraints(minHeight: screenHeight),
-            padding: EdgeInsets.fromLTRB(
-              side,
-              _navHeight + (wide ? 64 : 40),
-              side,
-              wide ? 44 : 32,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: AppSpacing.md),
-                if (wide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(flex: 7, child: mainCopy),
-                      const SizedBox(width: 64),
-                      const Expanded(flex: 4, child: _EditorialLedger()),
-                    ],
-                  )
-                else
-                  mainCopy,
-                const SizedBox(height: AppSpacing.xxl),
-                assuranceStrip,
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  State<_HeroSection> createState() => _HeroSectionState();
 }
 
-/// Offline architectural blueprint grid and warm brass radial glow for the
-/// landing hero, echoing the Queen Builders drafting canvas without any network
-/// image dependency.
-class _HeroBlueprintPainter extends CustomPainter {
-  const _HeroBlueprintPainter();
-
-  static const double _minorStep = 36;
-  static const double _majorStep = _minorStep * 4;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Soft warm brass ambient glow behind the headline and ledger.
-    final primaryGlow = Rect.fromCircle(
-      center: Offset(size.width * 0.22, size.height * 0.34),
-      radius: size.width * 0.55,
-    );
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            AppColors.brandGold.withValues(alpha: 0.14),
-            AppColors.brandGold.withValues(alpha: 0.03),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.45, 1.0],
-        ).createShader(primaryGlow),
-    );
-
-    final secondaryGlow = Rect.fromCircle(
-      center: Offset(size.width * 0.84, size.height * 0.62),
-      radius: size.width * 0.42,
-    );
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            AppColors.brandGoldLight.withValues(alpha: 0.08),
-            Colors.transparent,
-          ],
-        ).createShader(secondaryGlow),
-    );
-
-    // Subtle drafting grid lines.
-    final minor = Paint()
-      ..color = AppColors.brandGold.withValues(alpha: 0.045)
-      ..strokeWidth = 1;
-    final major = Paint()
-      ..color = AppColors.brandGold.withValues(alpha: 0.095)
-      ..strokeWidth = 1;
-
-    for (double x = 0; x <= size.width; x += _minorStep) {
-      final paint = (x % _majorStep == 0) ? major : minor;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y <= size.height; y += _minorStep) {
-      final paint = (y % _majorStep == 0) ? major : minor;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _HeroBlueprintPainter oldDelegate) => false;
-}
-
-class _HeroAssurance extends StatelessWidget {
-  const _HeroAssurance(this.icon, this.label);
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: AppColors.brandGoldLight),
-        const SizedBox(width: AppSpacing.sm),
-        Flexible(
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontFamily: _body,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFFBDB6A6),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Restrained typographic index of the platform's workspaces — no nested cards
-/// or fake charts, just calm architectural lines.
-class _EditorialLedger extends StatelessWidget {
-  const _EditorialLedger();
+class _HeroSectionState extends State<_HeroSection>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+  );
 
   static const _workspaces = [
     ('Project Management', 'Schedules, budgets & approvals'),
@@ -764,110 +470,283 @@ class _EditorialLedger extends StatelessWidget {
   ];
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_calm(context)) {
+      _entrance.value = 1;
+    } else if (!_entrance.isAnimating && _entrance.value == 0) {
+      _entrance.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: const Color(0xCC131210),
-        borderRadius: AppRadii.lgAll,
-        border: Border.all(color: const Color(0xFF2B2823)),
-      ),
+    final wide = _isWide(context);
+    final padX = wide ? 48.0 : 20.0;
+
+    final leftAlcove = FadeTransition(
+      opacity: CurvedAnimation(parent: _entrance, curve: Curves.easeOutCubic),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text(
-            'PLATFORM WORKSPACES',
-            style: TextStyle(
-              fontFamily: _body,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.4,
-              color: AppColors.brandGoldLight,
+          Text(
+            'Building better.\nManaging smarter.',
+            style: _Alcove.display(
+              wide ? 62 : 42,
+              weight: FontWeight.w700,
+              height: 0.96,
+              letterSpacing: -0.8,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          for (var i = 0; i < _workspaces.length; i++) ...[
-            if (i > 0)
-              const Divider(color: Color(0xFF25231E), height: AppSpacing.xl),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _workspaces[i].$1,
-                        style: const TextStyle(
-                          fontFamily: _display,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFF6F4EE),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _workspaces[i].$2,
-                        style: const TextStyle(
-                          fontFamily: _body,
-                          fontSize: 13,
-                          color: Color(0xFFA9A295),
-                        ),
-                      ),
-                    ],
+          const SizedBox(height: 20),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Text(
+              'A quiet, centralized workspace for Queen Builders — keeping '
+              'project schedules, site reports, materials, and budgets '
+              'aligned from ground-breaking to handover.',
+              style: _Alcove.body(wide ? 17 : 15.5, color: _Alcove.inkMuted),
+            ),
+          ),
+          const SizedBox(height: 32),
+          Wrap(
+            spacing: 20,
+            runSpacing: 14,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _PrimaryButton(
+                label: 'SIGN IN TO YOUR WORKSPACE',
+                onPressed: widget.onLogin,
+              ),
+              _SubtleLink(
+                label: 'Explore capabilities',
+                icon: Icons.south_rounded,
+                onPressed: widget.onExplore,
+              ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          Wrap(
+            spacing: 20,
+            runSpacing: 8,
+            children: const [
+              _TrustCue('Role-based access'),
+              _TrustCue('Single source of truth'),
+              _TrustCue('Authorized Queen Builders personnel'),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final rightPhoto = Align(
+      alignment: wide ? Alignment.centerRight : Alignment.center,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: wide ? 390 : double.infinity),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: _Alcove.bronze, width: 2),
+                ),
+              ),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AspectRatio(
+                aspectRatio: wide ? 0.78 : 4 / 3,
+                child: ClipRect(
+                  child: Image.asset(
+                    'assets/images/landing_frame.jpg',
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, -0.35),
+                    filterQuality: FilterQuality.medium,
+                    semanticLabel:
+                        'Black-and-white photograph of a steel-frame building under construction with a tower crane',
                   ),
                 ),
-                const Icon(
-                  Icons.north_east_rounded,
-                  size: 15,
-                  color: AppColors.brandGold,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                Text(
+                  'Steel frame and tower crane.',
+                  style: _Alcove.body(13.5, color: _Alcove.inkMuted),
+                ),
+                Text(
+                  'CPMS // INTERNAL PORTAL',
+                  style: _Alcove.body(
+                    12,
+                    weight: FontWeight.w600,
+                    color: _Alcove.bronze,
+                    letterSpacing: 1.1,
+                  ),
                 ),
               ],
             ),
           ],
-        ],
+        ),
+      ),
+    );
+
+    return _GridBand(
+      backgroundColor: _Alcove.plaster,
+      pattern: _GridPattern.elevationArcs,
+      splitFraction: wide ? 6 / 11 : null,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              padX,
+              wide ? 48 : 28,
+              padX,
+              wide ? 56 : 40,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (wide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(flex: 6, child: leftAlcove),
+                      const SizedBox(width: 64),
+                      Expanded(flex: 5, child: rightPhoto),
+                    ],
+                  )
+                else ...[
+                  rightPhoto,
+                  const SizedBox(height: 32),
+                  leftAlcove,
+                ],
+                SizedBox(height: wide ? 56 : 40),
+                Container(
+                  padding: const EdgeInsets.only(top: 24),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: _Alcove.bronzeRule)),
+                  ),
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final (i, (name, covers))
+                                in _workspaces.indexed)
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    right: i < _workspaces.length - 1 ? 24 : 0,
+                                  ),
+                                  child: _WorkspaceItem(
+                                    name: name,
+                                    covers: covers,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final (name, covers) in _workspaces)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: _WorkspaceItem(
+                                  name: name,
+                                  covers: covers,
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
+class _TrustCue extends StatelessWidget {
+  const _TrustCue(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 6, height: 6, color: _Alcove.iris),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            label,
+            style: _Alcove.body(13.5, color: _Alcove.inkMuted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkspaceItem extends StatelessWidget {
+  const _WorkspaceItem({required this.name, required this.covers});
+  final String name, covers;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name, style: _Alcove.display(20, weight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(covers, style: _Alcove.body(14.5, color: _Alcove.inkMuted)),
+      ],
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
-// 2. Capabilities (Hairline Editorial Index — No Card Soup)
+// Capabilities
 // ---------------------------------------------------------------------------
 
 class _CapabilitiesSection extends StatelessWidget {
   const _CapabilitiesSection();
 
-  static const _items = [
+  static const _capabilities = [
     (
-      Icons.apartment_outlined,
       'Project & Schedule Control',
       'Plan milestones, monitor actual progress against approved schedules, and keep every project phase on track.',
     ),
     (
-      Icons.edit_note_outlined,
       'Daily Site Reporting',
       'Foremen submit structured daily progress logs, crew attendance, and site photos directly from the field.',
     ),
     (
-      Icons.inventory_2_outlined,
       'Materials & Procurement',
       'Track material requests, purchase orders, deliveries, and on-site inventory in one connected chain.',
     ),
     (
-      Icons.payments_outlined,
       'Budgets, Billings & Payroll',
       'Review contract amounts, variation orders, progress billings, retention, and crew payroll with clear audit trails.',
     ),
     (
-      Icons.groups_2_outlined,
       'Team & Role Coordination',
       'Assign managers, foremen, and crews cleanly so every stakeholder sees only the work they own.',
     ),
     (
-      Icons.description_outlined,
       'Verified Documentation',
       'Export formal order slips, daily reports, and billing statements from live, approved project records.',
     ),
@@ -876,292 +755,273 @@ class _CapabilitiesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = _isWide(context);
-    return _Band(
-      color: AppColors.background,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SectionTitle(
-            title: 'Everything a construction team needs.',
-            subtitle:
-                'One calm operational system replacing scattered spreadsheets, paper logs, and disconnected updates.',
+    final padX = wide ? 48.0 : 20.0;
+
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Everything a construction\nteam needs.',
+          style: _Alcove.display(wide ? 44 : 34, weight: FontWeight.w700),
+        ),
+        const SizedBox(height: 16),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Text(
+            'One calm operational system replacing scattered spreadsheets, '
+            'paper logs, and disconnected updates.',
+            style: _Alcove.body(16, color: _Alcove.inkMuted),
           ),
-          const SizedBox(height: 56),
-          const Divider(color: AppColors.border, height: 1),
-          if (wide)
-            Column(
-              children: [
-                for (var i = 0; i < _items.length; i += 2) ...[
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              top: AppSpacing.xl,
-                              bottom: AppSpacing.xl,
-                              right: AppSpacing.xxl,
-                            ),
-                            child: _CapabilityRow(_items[i]),
-                          ),
-                        ),
-                        const VerticalDivider(
-                          color: AppColors.border,
-                          width: 1,
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              top: AppSpacing.xl,
-                              bottom: AppSpacing.xl,
-                              left: AppSpacing.xxl,
-                            ),
-                            child: i + 1 < _items.length
-                                ? _CapabilityRow(_items[i + 1])
-                                : const SizedBox.shrink(),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(color: AppColors.border, height: 1),
-                ],
-              ],
-            )
-          else
-            Column(
-              children: [
-                for (final item in _items) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.xl,
-                    ),
-                    child: _CapabilityRow(item),
-                  ),
-                  const Divider(color: AppColors.border, height: 1),
-                ],
-              ],
+        ),
+      ],
+    );
+
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (title, detail)) in _capabilities.indexed)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            decoration: BoxDecoration(
+              border: Border(
+                top: i == 0
+                    ? const BorderSide(color: _Alcove.bronze, width: 1.5)
+                    : BorderSide.none,
+                bottom: const BorderSide(color: _Alcove.bronzeRule),
+              ),
             ),
-        ],
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 230,
+                        child: Text(
+                          title,
+                          style: _Alcove.display(22, weight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        child: Text(
+                          detail,
+                          style: _Alcove.body(15.5, color: _Alcove.inkMuted),
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: _Alcove.display(22, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        detail,
+                        style: _Alcove.body(15, color: _Alcove.inkMuted),
+                      ),
+                    ],
+                  ),
+          ),
+      ],
+    );
+
+    return _GridBand(
+      backgroundColor: _Alcove.plasterDeep,
+      pattern: _GridPattern.scheduleGantt,
+      splitFraction: wide ? 4 / 11 : null,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: padX,
+              vertical: wide ? 80 : 52,
+            ),
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 4, child: heading),
+                      const SizedBox(width: 56),
+                      Expanded(flex: 7, child: list),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [heading, const SizedBox(height: 32), list],
+                  ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _CapabilityRow extends StatelessWidget {
-  const _CapabilityRow(this.item);
-
-  final (IconData, String, String) item;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Icon(item.$1, size: 22, color: AppColors.brandGoldText),
-        ),
-        const SizedBox(width: AppSpacing.lg),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.$2,
-                style: const TextStyle(
-                  fontFamily: _body,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                item.$3,
-                style: const TextStyle(
-                  fontFamily: _body,
-                  fontSize: 14,
-                  height: 1.6,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
-// 3. Roles & Workflow (Calm Dark Band)
+// Roles & Workflow
 // ---------------------------------------------------------------------------
 
-class _RolesSection extends StatelessWidget {
-  const _RolesSection();
+class _RolesWorkflowSection extends StatelessWidget {
+  const _RolesWorkflowSection();
 
   static const _steps = [
     ('Sign in', 'Access your assigned workspace with your company account.'),
     ('Plan & assign', 'Set schedules, budgets, and daily site priorities.'),
     ('Report on site', 'Submit progress logs, attendance, and material needs.'),
-    ('Review & approve', 'Verify reports, process payroll, and update clients.'),
+    (
+      'Review & approve',
+      'Verify reports, process payroll, and update clients.',
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
     final wide = _isWide(context);
-    const pm = _RoleColumn(
-      title: 'Project Manager',
-      summary:
-          'Directs overall delivery — coordinating schedules, approvals, procurement, and project budgets from start to close-out.',
-      points: [
-        'Oversee schedules, budgets, and resource allocation',
-        'Review daily reports, material requests, and approvals',
-        'Track progress against planned milestones',
-      ],
-    );
-    const foreman = _RoleColumn(
-      title: 'Site Foreman',
-      summary:
-          'Leads daily field execution — supervising crews, logging real progress, and keeping materials moving on site.',
-      points: [
-        'Manage daily to-do checklists and crew attendance',
-        'Submit site progress reports and photo documentation',
-        'Request materials and confirm site deliveries',
+    final padX = wide ? 48.0 : 20.0;
+
+    final leftColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Built around the people\nwho build.',
+          style: _Alcove.display(wide ? 44 : 34, weight: FontWeight.w700),
+        ),
+        const SizedBox(height: 16),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Text(
+            'Clear responsibilities from the project office to the construction '
+            'site, with dedicated workspaces for Accountants, Clients, and '
+            'System Administrators.',
+            style: _Alcove.body(16, color: _Alcove.inkMuted),
+          ),
+        ),
+        const SizedBox(height: 36),
+        const _RoleBlock(
+          title: 'Project Manager',
+          summary:
+              'Directs overall delivery — coordinating schedules, approvals, procurement, and project budgets from start to close-out.',
+          duties: [
+            'Oversee schedules, budgets, and resource allocation',
+            'Review daily reports, material requests, and approvals',
+            'Track progress against planned milestones',
+          ],
+        ),
+        const SizedBox(height: 28),
+        const _RoleBlock(
+          title: 'Site Foreman',
+          summary:
+              'Leads daily field execution — supervising crews, logging real progress, and keeping materials moving on site.',
+          duties: [
+            'Manage daily to-do checklists and crew attendance',
+            'Submit site progress reports and photo documentation',
+            'Request materials and confirm site deliveries',
+          ],
+        ),
       ],
     );
 
-    return _Band(
-      color: const Color(0xFF0C0B0A),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SectionTitle(
-            title: 'Built around the people who build.',
-            subtitle:
-                'Clear responsibilities from the project office to the construction site, with dedicated workspaces for Accountants, Clients, and System Administrators.',
-            onDark: true,
+    final rightWorkflow = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'How records move to approval',
+          style: _Alcove.display(26, weight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Drafted on site, verified by management, and locked into approved company records.',
+          style: _Alcove.body(15, color: _Alcove.inkMuted),
+        ),
+        const SizedBox(height: 28),
+        for (final (i, (step, what)) in _steps.indexed)
+          _WorkflowStep(
+            step: step,
+            detail: what,
+            approved: i == _steps.length - 1,
+            isLast: i == _steps.length - 1,
           ),
-          const SizedBox(height: 52),
-          if (wide)
-            const IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: pm),
-                  SizedBox(width: AppSpacing.xl),
-                  Expanded(child: foreman),
-                ],
-              ),
-            )
-          else
-            const Column(
-              children: [
-                pm,
-                SizedBox(height: AppSpacing.lg),
-                foreman,
-              ],
+      ],
+    );
+
+    return _GridBand(
+      backgroundColor: _Alcove.plaster,
+      pattern: _GridPattern.structuralTruss,
+      splitFraction: wide ? 6 / 11 : null,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: padX,
+              vertical: wide ? 80 : 52,
             ),
-          const SizedBox(height: 64),
-          const Divider(color: Color(0xFF262420), height: 1),
-          const SizedBox(height: AppSpacing.xxl),
-          if (wide)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < _steps.length; i++) ...[
-                  if (i > 0) const SizedBox(width: AppSpacing.xl),
-                  Expanded(child: _WorkflowStep(_steps[i].$1, _steps[i].$2)),
-                ],
-              ],
-            )
-          else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < _steps.length; i++) ...[
-                  if (i > 0) const SizedBox(height: AppSpacing.lg),
-                  _WorkflowStep(_steps[i].$1, _steps[i].$2),
-                ],
-              ],
-            ),
-        ],
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 6, child: leftColumn),
+                      const SizedBox(width: 64),
+                      Expanded(flex: 5, child: rightWorkflow),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      leftColumn,
+                      const SizedBox(height: 44),
+                      rightWorkflow,
+                    ],
+                  ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _RoleColumn extends StatelessWidget {
-  const _RoleColumn({
+class _RoleBlock extends StatelessWidget {
+  const _RoleBlock({
     required this.title,
     required this.summary,
-    required this.points,
+    required this.duties,
   });
 
-  final String title;
-  final String summary;
-  final List<String> points;
+  final String title, summary;
+  final List<String> duties;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141311),
-        borderRadius: AppRadii.lgAll,
-        border: Border.all(color: const Color(0xFF282621)),
+      padding: const EdgeInsets.only(top: 20),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: _Alcove.bronzeRule)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: _display,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFF6F4EE),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            summary,
-            style: const TextStyle(
-              fontFamily: _body,
-              fontSize: 14.5,
-              height: 1.6,
-              color: Color(0xFFB5AFA3),
-            ),
-          ),
-          const Divider(color: Color(0xFF262420), height: AppSpacing.xxl),
-          for (final point in points)
+          Text(title, style: _Alcove.display(24, weight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text(summary, style: _Alcove.body(15, color: _Alcove.inkMuted)),
+          const SizedBox(height: 12),
+          for (final duty in duties)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Padding(
-                    padding: EdgeInsets.only(top: 2),
+                    padding: EdgeInsets.only(top: 3, right: 10),
                     child: Icon(
                       Icons.check_rounded,
                       size: 16,
-                      color: AppColors.brandGoldLight,
+                      color: _Alcove.iris,
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      point,
-                      style: const TextStyle(
-                        fontFamily: _body,
-                        fontSize: 13.5,
-                        height: 1.45,
-                        color: Color(0xFFE6E1D6),
-                      ),
-                    ),
-                  ),
+                  Expanded(child: Text(duty, style: _Alcove.body(15))),
                 ],
               ),
             ),
@@ -1172,42 +1032,75 @@ class _RoleColumn extends StatelessWidget {
 }
 
 class _WorkflowStep extends StatelessWidget {
-  const _WorkflowStep(this.title, this.detail);
+  const _WorkflowStep({
+    required this.step,
+    required this.detail,
+    required this.approved,
+    required this.isLast,
+  });
 
-  final String title;
-  final String detail;
+  final String step, detail;
+  final bool approved, isLast;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontFamily: _body,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppColors.brandGoldLight,
+    final accent = approved ? _Alcove.iris : _Alcove.bronze;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 24,
+            child: Column(
+              children: [
+                const SizedBox(height: 6),
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: approved ? _Alcove.iris : _Alcove.plaster,
+                    border: Border.all(color: accent, width: 2),
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(width: 1.5, color: _Alcove.bronzeRule),
+                  ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          detail,
-          style: const TextStyle(
-            fontFamily: _body,
-            fontSize: 13.5,
-            height: 1.55,
-            color: Color(0xFFB5AFA3),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    step,
+                    style: _Alcove.display(
+                      21,
+                      weight: FontWeight.w700,
+                      color: approved ? _Alcove.iris : _Alcove.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    detail,
+                    style: _Alcove.body(15, color: _Alcove.inkMuted),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// 4. FAQs (Clean Hairline Accordions)
+// FAQs
 // ---------------------------------------------------------------------------
 
 class _FaqSection extends StatelessWidget {
@@ -1235,82 +1128,147 @@ class _FaqSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = _isWide(context);
-    const intro = _SectionTitle(
-      title: 'Common questions.',
-      subtitle:
-          'Straight answers on accessing and working inside the Queen Builders platform.',
-    );
+    final padX = wide ? 48.0 : 20.0;
 
-    final list = Column(
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(color: AppColors.border, height: 1),
-        for (final faq in _faqs) ...[
-          _FaqRow(question: faq.$1, answer: faq.$2),
-          const Divider(color: AppColors.border, height: 1),
-        ],
+        Text(
+          'Common questions.',
+          style: _Alcove.display(wide ? 44 : 34, weight: FontWeight.w700),
+        ),
+        const SizedBox(height: 16),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Text(
+            'Straight answers on accessing and working inside the Queen '
+            'Builders platform.',
+            style: _Alcove.body(16, color: _Alcove.inkMuted),
+          ),
+        ),
       ],
     );
 
-    return _Band(
-      color: AppColors.surface,
-      child: wide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Expanded(flex: 4, child: intro),
-                const SizedBox(width: 64),
-                Expanded(flex: 6, child: list),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                intro,
-                const SizedBox(height: AppSpacing.xxl),
-                list,
-              ],
+    final list = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (q, a)) in _faqs.indexed)
+          _FaqRow(question: q, answer: a, isFirst: i == 0),
+      ],
+    );
+
+    return _GridBand(
+      backgroundColor: _Alcove.plasterDeep,
+      pattern: _GridPattern.axonometricDraft,
+      splitFraction: wide ? 4 / 11 : null,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: padX,
+              vertical: wide ? 80 : 52,
             ),
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 4, child: heading),
+                      const SizedBox(width: 56),
+                      Expanded(flex: 7, child: list),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [heading, const SizedBox(height: 32), list],
+                  ),
+          ),
+        ),
+      ),
     );
   }
 }
 
-class _FaqRow extends StatelessWidget {
-  const _FaqRow({required this.question, required this.answer});
+class _FaqRow extends StatefulWidget {
+  const _FaqRow({
+    required this.question,
+    required this.answer,
+    required this.isFirst,
+  });
 
-  final String question;
-  final String answer;
+  final String question, answer;
+  final bool isFirst;
+
+  @override
+  State<_FaqRow> createState() => _FaqRowState();
+}
+
+class _FaqRowState extends State<_FaqRow> {
+  bool _open = false;
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        shape: const Border(),
-        collapsedShape: const Border(),
-        tilePadding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        childrenPadding: const EdgeInsets.only(bottom: AppSpacing.lg),
-        iconColor: AppColors.brandGoldText,
-        collapsedIconColor: AppColors.textSecondary,
-        title: Text(
-          question,
-          style: const TextStyle(
-            fontFamily: _body,
-            fontSize: 15.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          top: widget.isFirst
+              ? const BorderSide(color: _Alcove.bronze, width: 1.5)
+              : BorderSide.none,
+          bottom: const BorderSide(color: _Alcove.bronzeRule),
         ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              answer,
-              style: const TextStyle(
-                fontFamily: _body,
-                fontSize: 14,
-                height: 1.65,
-                color: AppColors.textSecondary,
+          _InteractiveRegion(
+            semanticLabel: widget.question,
+            expanded: _open,
+            onPressed: () => setState(() => _open = !_open),
+            builder: (hovered, focused) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.question,
+                      style: _Alcove.display(
+                        21,
+                        weight: FontWeight.w600,
+                        color: hovered || focused ? _Alcove.iris : _Alcove.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  AnimatedRotation(
+                    turns: _open ? 0.125 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 20,
+                      color: _open ? _Alcove.iris : _Alcove.bronze,
+                    ),
+                  ),
+                ],
               ),
+            ),
+          ),
+          ClipRect(
+            child: AnimatedSize(
+              duration: _calm(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 240),
+              curve: Curves.easeOutQuart,
+              alignment: Alignment.topLeft,
+              child: _open
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 18),
+                      child: Text(
+                        widget.answer,
+                        style: _Alcove.body(15.5, color: _Alcove.inkMuted),
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
             ),
           ),
         ],
@@ -1320,103 +1278,699 @@ class _FaqRow extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// 5. Minimal Closing Footer
+// Footer
 // ---------------------------------------------------------------------------
 
 class _FooterSection extends StatelessWidget {
   const _FooterSection({required this.onLogin, required this.onNavigate});
-
   final VoidCallback onLogin;
   final ValueChanged<LandingSection> onNavigate;
 
   @override
   Widget build(BuildContext context) {
     final wide = _isWide(context);
-    const muted = TextStyle(
-      fontFamily: _body,
-      fontSize: 13.5,
-      height: 1.6,
-      color: Color(0xFFB5AFA3),
-    );
+    final padX = wide ? 48.0 : 20.0;
 
-    final brand = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const QbLogo(size: 38, onDark: true),
-        const SizedBox(height: AppSpacing.md),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: const Text(
-            'Centralized construction project management for authorized Queen Builders personnel.',
-            style: muted,
-          ),
-        ),
-      ],
-    );
-
-    final actions = Column(
-      crossAxisAlignment: wide
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: AppSpacing.lg,
-          runSpacing: AppSpacing.sm,
-          children: [
-            for (final s in LandingSection.values)
-              InkWell(
-                onTap: () => onNavigate(s),
-                borderRadius: AppRadii.smAll,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    s.label,
-                    style: const TextStyle(
-                      fontFamily: _body,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFFDAD4C8),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        _BrassButton(label: 'Login to Your Account', onPressed: onLogin),
-      ],
-    );
-
-    return _Band(
-      color: AppColors.chrome,
-      top: 64,
-      bottom: 40,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (wide)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [brand, actions],
-            )
-          else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return _GridBand(
+      backgroundColor: _Alcove.plaster,
+      pattern: _GridPattern.titleBlockRuler,
+      bottomBorder: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: padX, vertical: 40),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              runSpacing: 20,
+              spacing: 32,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                brand,
-                const SizedBox(height: AppSpacing.xl),
-                actions,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'QUEEN BUILDERS',
+                      style: _Alcove.display(
+                        20,
+                        weight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Construction Project Management System',
+                      style: _Alcove.body(14, color: _Alcove.inkMuted),
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 24,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final s in LandingSection.values)
+                      _NavLink(label: s.label, onPressed: () => onNavigate(s)),
+                    _SubtleLink(
+                      label: 'Sign in to your workspace',
+                      icon: Icons.east_rounded,
+                      onPressed: onLogin,
+                    ),
+                  ],
+                ),
               ],
             ),
-          const SizedBox(height: 44),
-          const Divider(color: Color(0xFF24221E), height: 1),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            '© ${DateTime.now().year} Queen Builders Construction Project Management System.',
-            style: muted.copyWith(fontSize: 12),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Section-specific architectural background grids & structural guide rails
+// ---------------------------------------------------------------------------
+
+enum _GridPattern {
+  /// Hero: elevation datum sheet with crane-swing compass arcs & ruler ticks.
+  elevationArcs,
+
+  /// Capabilities: DPWH schedule matrix with dashed phase columns & diamond nodes.
+  scheduleGantt,
+
+  /// Roles & Workflow: structural steel bays with diagonal X-bracing & pin joints.
+  structuralTruss,
+
+  /// FAQs: 30° axonometric / isometric projection lines & plumb guides.
+  axonometricDraft,
+
+  /// Footer: architectural title-block compartments & graduated scale bar.
+  titleBlockRuler,
+}
+
+class _GridBand extends StatelessWidget {
+  const _GridBand({
+    required this.backgroundColor,
+    required this.pattern,
+    required this.child,
+    this.splitFraction,
+    this.bottomBorder = true,
+  });
+
+  final Color backgroundColor;
+  final _GridPattern pattern;
+  final Widget child;
+  final double? splitFraction;
+  final bool bottomBorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = _isWide(context);
+    return ClipRect(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          border: bottomBorder
+              ? const Border(bottom: BorderSide(color: _Alcove.bronzeRule))
+              : null,
+        ),
+        child: CustomPaint(
+          painter: _ArchitecturalGridPainter(
+            pattern: pattern,
+            isWide: wide,
+            splitFraction: splitFraction,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _ArchitecturalGridPainter extends CustomPainter {
+  const _ArchitecturalGridPainter({
+    required this.pattern,
+    required this.isWide,
+    this.splitFraction,
+  });
+
+  final _GridPattern pattern;
+  final bool isWide;
+  final double? splitFraction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final faintLine = Paint()
+      ..color = _Alcove.bronze.withValues(alpha: 0.06)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+
+    final midLine = Paint()
+      ..color = _Alcove.bronze.withValues(alpha: 0.13)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+
+    final railPaint = Paint()
+      ..color = _Alcove.bronze.withValues(alpha: 0.22)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+
+    final accentMark = Paint()
+      ..color = _Alcove.bronze.withValues(alpha: 0.32)
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+
+    final irisSubtle = Paint()
+      ..color = _Alcove.iris.withValues(alpha: 0.10)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
+
+    final frameW = size.width < _maxContentWidth
+        ? size.width
+        : _maxContentWidth;
+    final leftFrame = (size.width - frameW) / 2;
+    final rightFrame = leftFrame + frameW;
+    double? splitX;
+    if (isWide && splitFraction != null) {
+      final innerLeft = leftFrame + 48.0;
+      final innerWidth = frameW - 96.0;
+      splitX = innerLeft + innerWidth * splitFraction!;
+    }
+
+    switch (pattern) {
+      case _GridPattern.elevationArcs:
+        _paintElevationArcs(
+          canvas,
+          size,
+          leftFrame,
+          rightFrame,
+          splitX,
+          faintLine,
+          midLine,
+          irisSubtle,
+          accentMark,
+        );
+      case _GridPattern.scheduleGantt:
+        _paintScheduleGantt(
+          canvas,
+          size,
+          leftFrame,
+          rightFrame,
+          faintLine,
+          midLine,
+          irisSubtle,
+          accentMark,
+        );
+      case _GridPattern.structuralTruss:
+        _paintStructuralTruss(
+          canvas,
+          size,
+          leftFrame,
+          rightFrame,
+          faintLine,
+          midLine,
+          accentMark,
+        );
+      case _GridPattern.axonometricDraft:
+        _paintAxonometricDraft(
+          canvas,
+          size,
+          leftFrame,
+          rightFrame,
+          faintLine,
+          midLine,
+          accentMark,
+        );
+      case _GridPattern.titleBlockRuler:
+        _paintTitleBlockRuler(
+          canvas,
+          size,
+          leftFrame,
+          rightFrame,
+          faintLine,
+          midLine,
+          accentMark,
+        );
+    }
+
+    // Shared outer sheet rails & column split guide on wide viewports
+    if (isWide) {
+      canvas.drawLine(
+        Offset(leftFrame, 0),
+        Offset(leftFrame, size.height),
+        railPaint,
+      );
+      canvas.drawLine(
+        Offset(rightFrame, 0),
+        Offset(rightFrame, size.height),
+        railPaint,
+      );
+      if (splitX != null) {
+        canvas.drawLine(
+          Offset(splitX, 0),
+          Offset(splitX, size.height),
+          midLine,
+        );
+      }
+    }
+  }
+
+  /// Section 1 (Hero): Elevation blueprint with concentric crane-swing compass
+  /// arcs anchored on the right side, sparse horizontal elevation datum lines,
+  /// and graduated ruler ticks down the left rail.
+  void _paintElevationArcs(
+    Canvas canvas,
+    Size size,
+    double leftFrame,
+    double rightFrame,
+    double? splitX,
+    Paint faint,
+    Paint mid,
+    Paint iris,
+    Paint mark,
+  ) {
+    // Horizontal elevation datum lines every 96px
+    for (var y = 96.0; y < size.height; y += 96.0) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), faint);
+    }
+
+    // Fine 48px blueprint grid confined to the right photo zone (or top on mobile)
+    final gridStartX = splitX ?? 0.0;
+    for (var x = gridStartX; x < size.width; x += 48.0) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), faint);
+    }
+
+    // Crane-swing compass arcs & radial bearing lines centered in the right zone
+    final pivot = Offset(
+      isWide ? leftFrame + (rightFrame - leftFrame) * 0.78 : size.width * 0.72,
+      size.height * 0.42,
+    );
+    for (final r in const [180.0, 310.0, 440.0, 580.0]) {
+      canvas.drawCircle(pivot, r, r == 310.0 ? iris : mid);
+    }
+    for (final deg in const [145.0, 180.0, 215.0]) {
+      final rad = deg * math.pi / 180.0;
+      canvas.drawLine(
+        pivot,
+        Offset(pivot.dx + math.cos(rad) * 620, pivot.dy + math.sin(rad) * 620),
+        faint,
+      );
+    }
+
+    // Elevation ruler ticks along the left frame rail + corner L-brackets
+    if (isWide) {
+      for (var y = 24.0; y < size.height; y += 24.0) {
+        final major = (y % 96.0) < 0.5;
+        canvas.drawLine(
+          Offset(leftFrame, y),
+          Offset(leftFrame + (major ? 12.0 : 5.0), y),
+          major ? mark : mid,
+        );
+      }
+      const b = 18.0;
+      // Top-left & top-right corner brackets inside frame
+      canvas.drawLine(
+        Offset(leftFrame + 12, 16),
+        Offset(leftFrame + 12 + b, 16),
+        mark,
+      );
+      canvas.drawLine(
+        Offset(leftFrame + 12, 16),
+        Offset(leftFrame + 12, 16 + b),
+        mark,
+      );
+      canvas.drawLine(
+        Offset(rightFrame - 12, 16),
+        Offset(rightFrame - 12 - b, 16),
+        mark,
+      );
+      canvas.drawLine(
+        Offset(rightFrame - 12, 16),
+        Offset(rightFrame - 12, 16 + b),
+        mark,
+      );
+    }
+  }
+
+  /// Section 2 (Capabilities): DPWH Program-of-Works schedule matrix —
+  /// horizontal timeline rows, vertical dashed phase columns, subtle Gantt
+  /// span bars, and diamond milestone markers.
+  void _paintScheduleGantt(
+    Canvas canvas,
+    Size size,
+    double leftFrame,
+    double rightFrame,
+    Paint faint,
+    Paint mid,
+    Paint iris,
+    Paint mark,
+  ) {
+    const rowH = 64.0;
+    const colW = 160.0;
+
+    // Horizontal timeline rows
+    for (var y = rowH; y < size.height; y += rowH) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), faint);
+    }
+
+    // Vertical dashed milestone columns
+    final centerX = size.width / 2;
+    final startX = centerX % colW;
+    var colIndex = 0;
+    for (var x = startX; x < size.width; x += colW) {
+      _drawDashedVertical(
+        canvas,
+        x,
+        size.height,
+        colIndex.isEven ? mid : faint,
+      );
+      colIndex++;
+    }
+
+    // Subtle Gantt bar spans & diamond milestone nodes
+    final barFill = Paint()
+      ..color = _Alcove.iris.withValues(alpha: 0.035)
+      ..style = PaintingStyle.fill;
+
+    var rowIndex = 0;
+    for (var y = rowH; y + rowH < size.height; y += rowH) {
+      final barStart = leftFrame + ((rowIndex * 190) % 520);
+      final barWidth = 180.0 + ((rowIndex * 70) % 220);
+      if (barStart + barWidth < rightFrame) {
+        final rect = Rect.fromLTWH(barStart, y + 20, barWidth, 12);
+        canvas.drawRect(rect, barFill);
+        canvas.drawLine(rect.topLeft, rect.bottomLeft, iris);
+        canvas.drawLine(rect.topRight, rect.bottomRight, iris);
+        _drawDiamond(canvas, Offset(rect.right, rect.center.dy), 4.5, mark);
+      }
+      rowIndex++;
+    }
+  }
+
+  /// Section 3 (Roles & Workflow): Structural steel frame lattice —
+  /// wide structural bays, diagonal wind-bracing X-trusses, and circular
+  /// pin-joint node rings at intersections.
+  void _paintStructuralTruss(
+    Canvas canvas,
+    Size size,
+    double leftFrame,
+    double rightFrame,
+    Paint faint,
+    Paint mid,
+    Paint mark,
+  ) {
+    const bayW = 180.0;
+    const bayH = 180.0;
+    final startX = (size.width / 2) % bayW;
+
+    for (var x = startX; x < size.width; x += bayW) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), faint);
+    }
+    for (var y = 0.0; y < size.height; y += bayH) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), faint);
+    }
+
+    // Diagonal bracing in checkerboard bays + circular pin-joint rings
+    var ix = 0;
+    for (var x = startX; x < size.width; x += bayW) {
+      var iy = 0;
+      for (var y = 0.0; y < size.height; y += bayH) {
+        // Pin-joint circle at node
+        if ((ix + iy).isEven) {
+          canvas.drawCircle(Offset(x, y), 3.5, mark);
+        }
+        // Diagonal truss brace in selected bays
+        if ((ix + iy) % 3 == 0) {
+          canvas.drawLine(Offset(x, y), Offset(x + bayW, y + bayH), mid);
+        } else if ((ix + iy) % 3 == 1) {
+          canvas.drawLine(Offset(x + bayW, y), Offset(x, y + bayH), faint);
+        }
+        iy++;
+      }
+      ix++;
+    }
+  }
+
+  /// Section 4 (FAQs): 30° isometric / axonometric drafting projection lines
+  /// paired with sparse vertical plumb lines and triangular datum marks.
+  void _paintAxonometricDraft(
+    Canvas canvas,
+    Size size,
+    double leftFrame,
+    double rightFrame,
+    Paint faint,
+    Paint mid,
+    Paint mark,
+  ) {
+    // 30° isometric slope: dy = dx * tan(30°) ≈ dx * 0.57735
+    const slope = 0.57735;
+    const stepY = 84.0;
+    final rise = size.width * slope;
+
+    for (var y0 = -rise; y0 < size.height + rise; y0 += stepY) {
+      final isMajor = ((y0 / stepY).round() % 3) == 0;
+      final p = isMajor ? mid : faint;
+      canvas.drawLine(Offset(0, y0), Offset(size.width, y0 + rise), p);
+      canvas.drawLine(Offset(0, y0 + rise), Offset(size.width, y0), faint);
+    }
+
+    // Sparse vertical plumb lines every 216px
+    final startX = (size.width / 2) % 216.0;
+    for (var x = startX; x < size.width; x += 216.0) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), faint);
+    }
+
+    // Triangular datum marks along outer rails
+    if (isWide) {
+      for (var y = stepY; y < size.height; y += stepY * 2) {
+        final path = Path()
+          ..moveTo(leftFrame - 4, y + 4)
+          ..lineTo(leftFrame + 4, y + 4)
+          ..lineTo(leftFrame, y - 3)
+          ..close();
+        canvas.drawPath(path, mark);
+      }
+    }
+  }
+
+  /// Section 5 (Footer): Drawing-sheet title-block compartments & graduated
+  /// architectural scale bar along the top edge.
+  void _paintTitleBlockRuler(
+    Canvas canvas,
+    Size size,
+    double leftFrame,
+    double rightFrame,
+    Paint faint,
+    Paint mid,
+    Paint mark,
+  ) {
+    // Graduated scale ticks along the top border (y = 0)
+    var i = 0;
+    for (var x = leftFrame; x <= rightFrame; x += 16.0) {
+      final tickH = (i % 8 == 0)
+          ? 14.0
+          : (i % 4 == 0)
+          ? 9.0
+          : 5.0;
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, tickH),
+        (i % 8 == 0) ? mark : mid,
+      );
+      i++;
+    }
+
+    // Subtle horizontal title-block baseline near the bottom + vertical compartments
+    if (size.height > 24) {
+      canvas.drawLine(
+        Offset(leftFrame, size.height - 12),
+        Offset(rightFrame, size.height - 12),
+        faint,
+      );
+    }
+    if (isWide) {
+      for (final frac in const [0.34, 0.68]) {
+        final x = leftFrame + (rightFrame - leftFrame) * frac;
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), faint);
+      }
+    }
+  }
+
+  void _drawDashedVertical(
+    Canvas canvas,
+    double x,
+    double height,
+    Paint paint,
+  ) {
+    const dash = 6.0;
+    const gap = 6.0;
+    for (var y = 0.0; y < height; y += dash + gap) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x, math.min(y + dash, height)),
+        paint,
+      );
+    }
+  }
+
+  void _drawDiamond(Canvas canvas, Offset c, double r, Paint paint) {
+    final path = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..lineTo(c.dx + r, c.dy)
+      ..lineTo(c.dx, c.dy + r)
+      ..lineTo(c.dx - r, c.dy)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArchitecturalGridPainter oldDelegate) =>
+      oldDelegate.pattern != pattern ||
+      oldDelegate.isWide != isWide ||
+      oldDelegate.splitFraction != splitFraction;
+}
+
+// ---------------------------------------------------------------------------
+// Shared interactive primitives
+// ---------------------------------------------------------------------------
+
+class _PrimaryButton extends StatelessWidget {
+  const _PrimaryButton({
+    required this.label,
+    required this.onPressed,
+    this.compact = false,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return _InteractiveRegion(
+      semanticLabel: label,
+      onPressed: onPressed,
+      builder: (hovered, focused) => AnimatedContainer(
+        duration: AppMotion.fast,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 18 : 24,
+          vertical: compact ? 10 : 14,
+        ),
+        decoration: BoxDecoration(
+          color: hovered ? _Alcove.irisHover : _Alcove.iris,
+          border: focused ? Border.all(color: _Alcove.ink, width: 2) : null,
+        ),
+        child: Text(
+          label,
+          style: _Alcove.body(
+            compact ? 14 : 14.5,
+            weight: FontWeight.w600,
+            color: Colors.white,
+            letterSpacing: compact ? 0.2 : 0.6,
+            height: 1.2,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SubtleLink extends StatelessWidget {
+  const _SubtleLink({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return _InteractiveRegion(
+      semanticLabel: label,
+      onPressed: onPressed,
+      builder: (hovered, focused) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style:
+                    _Alcove.body(
+                      15,
+                      weight: FontWeight.w600,
+                      color: hovered || focused ? _Alcove.iris : _Alcove.ink,
+                    ).copyWith(
+                      decoration: TextDecoration.underline,
+                      decorationColor: hovered || focused
+                          ? _Alcove.iris
+                          : _Alcove.bronzeRule,
+                      decorationThickness: 1.5,
+                    ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Icon(
+              icon,
+              size: 16,
+              color: hovered || focused ? _Alcove.iris : _Alcove.bronze,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InteractiveRegion extends StatefulWidget {
+  const _InteractiveRegion({
+    required this.semanticLabel,
+    required this.onPressed,
+    required this.builder,
+    this.expanded,
+  });
+
+  final String semanticLabel;
+  final VoidCallback onPressed;
+  final Widget Function(bool hovered, bool focused) builder;
+  final bool? expanded;
+
+  @override
+  State<_InteractiveRegion> createState() => _InteractiveRegionState();
+}
+
+class _InteractiveRegionState extends State<_InteractiveRegion> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      expanded: widget.expanded,
+      label: widget.semanticLabel,
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowHoverHighlight: (v) => setState(() => _hovered = v),
+        onShowFocusHighlight: (v) => setState(() => _focused = v),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onPressed();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onPressed,
+          child: widget.builder(_hovered, _focused),
+        ),
       ),
     );
   }
