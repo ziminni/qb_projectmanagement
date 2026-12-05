@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../data/services/local_settings_service.dart';
 import '../../data/services/session_service.dart';
+import '../../routes/routes.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_fonts.dart';
-import '../constants/app_radii.dart';
 import '../constants/app_spacing.dart';
 import 'app_notification_button.dart';
 import 'role_navigation.dart';
@@ -51,101 +52,138 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    // Keep watching LocalSettingsService so appearance switches rebuild cleanly.
-    context.watch<LocalSettingsService>();
+    final settings = context.watch<LocalSettingsService>();
+    final accentColor = isDark
+        ? settings.accent.light
+        : settings.accent.onLightSurface;
     final subtitle = _subtitleFor(current.label, eyebrow);
     final hasSubtitle = subtitle.isNotEmpty;
+    final activeRole = session.activeRole;
+    final hasMultipleRoles = session.roles.length > 1;
 
     return Material(
       color: cs.surface,
       child: SafeArea(
         bottom: false,
-        child: Container(
-          height: height,
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-          ),
-          padding: EdgeInsets.symmetric(
-            horizontal: wide ? AppSpacing.xl : AppSpacing.md,
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final showDate = wide && constraints.maxWidth >= 640;
-              return Row(
-                children: [
-                  if (!wide) ...[
-                    SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: IconButton(
-                        tooltip: 'Open navigation menu',
-                        onPressed: () => Scaffold.of(context).openDrawer(),
-                        padding: EdgeInsets.zero,
-                        style: IconButton.styleFrom(
-                          backgroundColor: isDark
-                              ? cs.surfaceContainer
-                              : AppColors.surfaceSunken,
-                          foregroundColor: cs.onSurface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: AppRadii.smAll,
-                            side: BorderSide(color: cs.outlineVariant),
-                          ),
-                        ),
-                        icon: const Icon(LucideIcons.panelLeft, size: 17),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                  ],
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          current.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: AppFonts.body,
-                            fontSize: wide ? 17 : 15.5,
-                            fontWeight: FontWeight.w700,
-                            color: cs.onSurface,
-                            letterSpacing: -0.2,
-                            height: 1.2,
-                          ),
-                        ),
-                        if (hasSubtitle) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: AppFonts.body,
-                              fontSize: 12,
-                              color: cs.onSurfaceVariant,
-                              height: 1.25,
+        child: ClipRect(
+          child: CustomPaint(
+            painter: _TopBarRulerPainter(lineColor: cs.outlineVariant),
+            child: Container(
+              height: height,
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: cs.outlineVariant, width: 1.5),
+                ),
+              ),
+              padding: EdgeInsets.symmetric(
+                horizontal: wide ? AppSpacing.xl : AppSpacing.md,
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final showRoleBadge =
+                      wide && activeRole != null && constraints.maxWidth >= 860;
+                  final showDate = wide && constraints.maxWidth >= 660;
+
+                  return Row(
+                    children: [
+                      if (!wide) ...[
+                        SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: IconButton(
+                            tooltip: 'Open navigation menu',
+                            onPressed: () => Scaffold.of(context).openDrawer(),
+                            padding: EdgeInsets.zero,
+                            style: IconButton.styleFrom(
+                              backgroundColor: isDark
+                                  ? cs.surfaceContainer
+                                  : AppColors.surfaceSunken,
+                              foregroundColor: cs.onSurface,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.zero,
+                                side: BorderSide(color: cs.outlineVariant),
+                              ),
                             ),
+                            icon: const Icon(LucideIcons.panelLeft, size: 17),
                           ),
-                        ],
+                        ),
+                        const SizedBox(width: AppSpacing.md),
                       ],
-                    ),
-                  ),
-                  if (showDate) ...[
-                    const SizedBox(width: AppSpacing.md),
-                    const _HeaderDateLabel(),
-                    const SizedBox(width: AppSpacing.md),
-                    Container(width: 1, height: 18, color: cs.outlineVariant),
-                    const SizedBox(width: AppSpacing.md),
-                  ] else
-                    const SizedBox(width: AppSpacing.sm),
-                  AppNotificationButton(
-                    userId: session.user!.id,
-                    compact: !wide,
-                  ),
-                ],
-              );
-            },
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              current.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'BarlowCondensed',
+                                fontFamilyFallback: AppFonts.fallback,
+                                fontSize: wide ? 21 : 18.5,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSurface,
+                                letterSpacing: 0.2,
+                                height: 1.08,
+                              ),
+                            ),
+                            if (hasSubtitle) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Barlow',
+                                  fontFamilyFallback: AppFonts.fallback,
+                                  fontSize: 12.5,
+                                  color: cs.onSurfaceVariant,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (showRoleBadge) ...[
+                        const SizedBox(width: AppSpacing.md),
+                        _ActiveRoleTag(
+                          roleLabel: activeRole.label,
+                          accentColor: accentColor,
+                          canSwitch: hasMultipleRoles,
+                          onSwitch: hasMultipleRoles
+                              ? () => context.go(AppRoutes.chooseRole)
+                              : null,
+                        ),
+                      ],
+                      if (showDate) ...[
+                        const SizedBox(width: AppSpacing.md),
+                        Container(
+                          width: 1,
+                          height: 20,
+                          color: cs.outlineVariant,
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        const _HeaderDateLabel(),
+                        const SizedBox(width: AppSpacing.md),
+                        Container(
+                          width: 1,
+                          height: 20,
+                          color: cs.outlineVariant,
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                      ] else
+                        const SizedBox(width: AppSpacing.sm),
+                      AppNotificationButton(
+                        userId: session.user!.id,
+                        compact: !wide,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -193,6 +231,67 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
+class _ActiveRoleTag extends StatelessWidget {
+  const _ActiveRoleTag({
+    required this.roleLabel,
+    required this.accentColor,
+    required this.canSwitch,
+    this.onSwitch,
+  });
+
+  final String roleLabel;
+  final Color accentColor;
+  final bool canSwitch;
+  final VoidCallback? onSwitch;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tag = Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(border: Border.all(color: cs.outlineVariant)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 5, height: 5, color: accentColor),
+          const SizedBox(width: 7),
+          Text(
+            roleLabel.toUpperCase(),
+            style: TextStyle(
+              fontFamily: 'Barlow',
+              fontFamilyFallback: AppFonts.fallback,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: cs.onSurfaceVariant,
+              letterSpacing: 0.9,
+              height: 1.1,
+            ),
+          ),
+          if (canSwitch) ...[
+            const SizedBox(width: 6),
+            Icon(
+              LucideIcons.arrowLeftRight,
+              size: 12,
+              color: cs.onSurfaceVariant,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (!canSwitch || onSwitch == null) return tag;
+
+    return Tooltip(
+      message: 'Switch active role',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(onTap: onSwitch, child: tag),
+      ),
+    );
+  }
+}
+
 class _HeaderDateLabel extends StatelessWidget {
   const _HeaderDateLabel();
 
@@ -218,15 +317,62 @@ class _HeaderDateLabel extends StatelessWidget {
     final now = DateTime.now();
     final formatted =
         '${_weekdays[now.weekday - 1]}, ${_months[now.month - 1]} ${now.day}, ${now.year}';
-    return Text(
-      formatted,
-      maxLines: 1,
-      style: TextStyle(
-        fontFamily: AppFonts.body,
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: cs.onSurfaceVariant,
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(LucideIcons.calendar, size: 13, color: cs.onSurfaceVariant),
+        const SizedBox(width: 6),
+        Text(
+          formatted,
+          maxLines: 1,
+          style: TextStyle(
+            fontFamily: 'Barlow',
+            fontFamilyFallback: AppFonts.fallback,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
+            color: cs.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
+}
+
+/// Subtle architectural scale ticks along the bottom edge of the top bar.
+class _TopBarRulerPainter extends CustomPainter {
+  const _TopBarRulerPainter({required this.lineColor});
+  final Color lineColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tickPaint = Paint()
+      ..color = lineColor.withValues(alpha: 0.45)
+      ..strokeWidth = 1.0;
+
+    final gridPaint = Paint()
+      ..color = lineColor.withValues(alpha: 0.16)
+      ..strokeWidth = 1.0;
+
+    // Subtle vertical plumb lines every 128px
+    for (var x = 128.0; x < size.width; x += 128.0) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+
+    // Graduated scale ticks along the bottom border
+    var i = 0;
+    for (var x = 32.0; x < size.width; x += 32.0) {
+      final tickH = (i % 4 == 0) ? 6.0 : 3.0;
+      canvas.drawLine(
+        Offset(x, size.height - tickH),
+        Offset(x, size.height),
+        tickPaint,
+      );
+      i++;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TopBarRulerPainter oldDelegate) =>
+      oldDelegate.lineColor != lineColor;
 }

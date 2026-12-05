@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../data/services/local_settings_service.dart';
 import '../constants/app_fonts.dart';
-import '../constants/app_radii.dart';
 import '../constants/app_spacing.dart';
 
-/// Monochrome destination row in [AppSidebar]: full border + subtle surface
-/// fill when selected (no one-sided decorative accent bars or halos).
+/// Architectural destination row in [AppSidebar]: crisp square geometry,
+/// elevated surface fill + 1px perimeter rule when selected, and square
+/// tabular badge counter.
 class AppSidebarItem extends StatefulWidget {
   const AppSidebarItem({
     super.key,
@@ -45,20 +45,21 @@ class _AppSidebarItemState extends State<AppSidebarItem> {
     final badgeCount = widget.badgeCount;
     final isLight = !finish.isDark;
 
-    final selectedFill = isLight
-        ? Colors.black.withValues(alpha: 0.06)
-        : Colors.white.withValues(alpha: 0.09);
-    final selectedBorder = finish.divider;
+    final selectedFill = finish.raised;
+    final selectedBorder = isLight
+        ? accent.onLightSurface.withValues(alpha: 0.32)
+        : Colors.white.withValues(alpha: 0.18);
     final hoverFill = isLight
-        ? Colors.black.withValues(alpha: 0.04)
-        : Colors.white.withValues(alpha: 0.05);
+        ? Colors.black.withValues(alpha: 0.045)
+        : Colors.white.withValues(alpha: 0.055);
     final activeTextColor = finish.selectedText;
     final foreground = selected || _hovered ? activeTextColor : finish.text;
+    final iconAccent = finish.isDark ? accent.light : accent.onLightSurface;
     final iconColor = selected
-        ? activeTextColor
+        ? iconAccent
         : _hovered
         ? activeTextColor
-        : finish.text.withValues(alpha: 0.85);
+        : finish.text.withValues(alpha: 0.88);
 
     if (compact) {
       return MouseRegion(
@@ -75,19 +76,21 @@ class _AppSidebarItemState extends State<AppSidebarItem> {
                 child: Material(
                   color: selected ? selectedFill : Colors.transparent,
                   shape: RoundedRectangleBorder(
-                    borderRadius: AppRadii.smAll,
+                    borderRadius: BorderRadius.zero,
                     side: selected
-                        ? BorderSide(color: selectedBorder)
+                        ? BorderSide(color: selectedBorder, width: 1)
+                        : _hovered
+                        ? BorderSide(color: finish.divider, width: 1)
                         : BorderSide.none,
                   ),
                   child: InkWell(
-                    borderRadius: AppRadii.smAll,
+                    borderRadius: BorderRadius.zero,
                     onTap: widget.onTap,
                     hoverColor: hoverFill,
                     child: SizedBox(
                       height: 40,
                       child: Center(
-                        child: Icon(widget.icon, size: 19, color: iconColor),
+                        child: Icon(widget.icon, size: 18, color: iconColor),
                       ),
                     ),
                   ),
@@ -95,8 +98,8 @@ class _AppSidebarItemState extends State<AppSidebarItem> {
               ),
               if (badgeCount > 0)
                 Positioned(
-                  top: -2,
-                  right: -2,
+                  top: -3,
+                  right: -3,
                   child: _MarkerCount(
                     count: badgeCount,
                     accent: accent,
@@ -114,13 +117,15 @@ class _AppSidebarItemState extends State<AppSidebarItem> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 2),
+        padding: const EdgeInsets.only(bottom: 3),
         child: Material(
           color: selected ? selectedFill : Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: AppRadii.smAll,
+            borderRadius: BorderRadius.zero,
             side: selected
-                ? BorderSide(color: selectedBorder)
+                ? BorderSide(color: selectedBorder, width: 1)
+                : _hovered
+                ? BorderSide(color: finish.divider, width: 1)
                 : BorderSide.none,
           ),
           child: ListTile(
@@ -130,20 +135,24 @@ class _AppSidebarItemState extends State<AppSidebarItem> {
             selectedTileColor: Colors.transparent,
             hoverColor: hoverFill,
             minTileHeight: 38,
-            shape: const RoundedRectangleBorder(borderRadius: AppRadii.smAll),
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.zero,
+            ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
             ),
             horizontalTitleGap: 10,
-            leading: Icon(widget.icon, size: 18, color: iconColor),
+            leading: Icon(widget.icon, size: 17, color: iconColor),
             title: Text(
               widget.label,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: AppFonts.body,
-                fontSize: 13,
+                fontFamily: 'Barlow',
+                fontFamilyFallback: AppFonts.fallback,
+                fontSize: 13.5,
                 color: foreground,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                letterSpacing: 0.1,
               ),
             ),
             trailing: badgeCount > 0
@@ -152,6 +161,8 @@ class _AppSidebarItemState extends State<AppSidebarItem> {
                     accent: accent,
                     sidebarBg: finish.background,
                   )
+                : selected
+                ? Container(width: 5, height: 5, color: iconAccent)
                 : null,
             onTap: widget.onTap,
           ),
@@ -178,21 +189,22 @@ class _MarkerCount extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       constraints: const BoxConstraints(minWidth: 18),
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
       decoration: BoxDecoration(
         color: accent.primary,
-        borderRadius: AppRadii.pillAll,
         border: onRail ? Border.all(color: sidebarBg, width: 1.5) : null,
       ),
       child: Text(
         '$count',
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontFamily: AppFonts.body,
-          fontSize: 10,
+          fontFamily: 'Barlow',
+          fontFamilyFallback: AppFonts.fallback,
+          fontFeatures: const [FontFeature.tabularFigures()],
+          fontSize: 10.5,
           fontWeight: FontWeight.w700,
           color: accent.onPrimary,
-          height: 1.2,
+          height: 1.15,
         ),
       ),
     );

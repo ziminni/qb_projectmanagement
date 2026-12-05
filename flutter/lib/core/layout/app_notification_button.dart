@@ -5,10 +5,9 @@ import '../../data/services/notification_preferences_service.dart';
 import '../../data/services/notification_service.dart';
 import '../../features/dashboard/widgets/notifications_dialog.dart';
 import '../constants/app_fonts.dart';
-import '../constants/app_radii.dart';
 import '../di/service_locator.dart';
 
-/// App bar Notifications pill button with live unread count for [userId].
+/// App bar Notifications architectural button with live unread count for [userId].
 class AppNotificationButton extends StatefulWidget {
   const AppNotificationButton({
     super.key,
@@ -73,12 +72,12 @@ class _AppNotificationButtonState extends State<AppNotificationButton> {
         child: Material(
           color: cs.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: AppRadii.mdAll,
+            borderRadius: BorderRadius.zero,
             side: BorderSide(color: cs.outlineVariant),
           ),
           child: InkWell(
             onTap: () => showNotificationsDialog(context),
-            borderRadius: AppRadii.mdAll,
+            borderRadius: BorderRadius.zero,
             child: SizedBox(
               width: 36,
               height: 36,
@@ -102,12 +101,12 @@ class _AppNotificationButtonState extends State<AppNotificationButton> {
       child: Material(
         color: cs.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: AppRadii.mdAll,
+          borderRadius: BorderRadius.zero,
           side: BorderSide(color: cs.outlineVariant),
         ),
         child: InkWell(
           onTap: () => showNotificationsDialog(context),
-          borderRadius: AppRadii.mdAll,
+          borderRadius: BorderRadius.zero,
           child: Container(
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -115,34 +114,35 @@ class _AppNotificationButtonState extends State<AppNotificationButton> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(LucideIcons.bell, size: 15, color: cs.onSurface),
-                const SizedBox(width: 7),
+                const SizedBox(width: 8),
                 Text(
                   'Notifications',
                   style: TextStyle(
-                    fontFamily: AppFonts.body,
+                    fontFamily: 'Barlow',
+                    fontFamilyFallback: AppFonts.fallback,
                     fontSize: 13,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                     color: cs.onSurface,
+                    letterSpacing: 0.2,
                     height: 1.2,
                   ),
                 ),
                 if (showBadge) ...[
-                  const SizedBox(width: 7),
+                  const SizedBox(width: 8),
                   Container(
                     constraints: const BoxConstraints(minWidth: 18),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 5,
                       vertical: 1.5,
                     ),
-                    decoration: BoxDecoration(
-                      color: cs.primary,
-                      borderRadius: AppRadii.pillAll,
-                    ),
+                    color: cs.primary,
                     child: Text(
                       '$_unread',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontFamily: AppFonts.body,
+                        fontFamily: 'Barlow',
+                        fontFamilyFallback: AppFonts.fallback,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: cs.onPrimary,

@@ -16,17 +16,16 @@ import '../../features/auth/widgets/profile_dialog.dart';
 import '../../routes/routes.dart';
 import '../../shared/widgets/qb_logo.dart';
 import '../constants/app_fonts.dart';
-import '../constants/app_radii.dart';
 import '../constants/app_spacing.dart';
 import '../di/service_locator.dart';
 import 'app_sidebar_item.dart';
 import 'app_top_bar.dart';
 import 'role_navigation.dart';
 
-/// The navigation sidebar matching the Queen Builders hardware shell:
-/// faint blueprint grid + warm top glow, 72px brand header with 38x38 logo
-/// tile and 1.5px gradient hairline, accent-dashed section headings, pinned
-/// Settings row, and expanded hexagon / collapsed ringed user footer.
+/// Architectural navigation sidebar for Queen Builders CPMS:
+/// subtle drafting grid + graduated rail ticks, 64px square-plaqued brand
+/// header aligned with [AppTopBar], ruled section headings, pinned Settings
+/// row, and chamfered-stamp user dossier footer.
 class AppSidebar extends StatefulWidget {
   const AppSidebar({
     super.key,
@@ -177,7 +176,7 @@ class _AppSidebarState extends State<AppSidebar> {
         if (i != settingsIndex) i,
     ];
     final headingAccent = finish.isDark
-        ? accent.primary.withValues(alpha: 0.85)
+        ? accent.light.withValues(alpha: 0.82)
         : accent.onLightSurface;
 
     return ClipRect(
@@ -187,7 +186,7 @@ class _AppSidebarState extends State<AppSidebar> {
         width: compact ? AppSidebar.compactWidth : AppSidebar.fullWidth,
         decoration: BoxDecoration(
           color: finish.background,
-          border: Border(right: BorderSide(color: finish.divider)),
+          border: Border(right: BorderSide(color: finish.divider, width: 1)),
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -199,12 +198,11 @@ class _AppSidebarState extends State<AppSidebar> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // Faint architectural blueprint grid + warm glow.
                     IgnorePointer(
                       child: RepaintBoundary(
                         child: CustomPaint(
                           painter: _SidebarGridPainter(
-                            accent: accent.primary,
+                            divider: finish.divider,
                             isLight: !finish.isDark,
                           ),
                         ),
@@ -272,6 +270,7 @@ class _AppSidebarState extends State<AppSidebar> {
                                                   .group!,
                                               first: pos == 0,
                                               color: headingAccent,
+                                              ruleColor: finish.divider,
                                             ),
                                     AppSidebarItem(
                                       icon: destinations[mainIndices[pos]].icon,
@@ -302,7 +301,7 @@ class _AppSidebarState extends State<AppSidebar> {
                               AppSpacing.md,
                               AppSpacing.sm,
                               AppSpacing.md,
-                              AppSpacing.xs,
+                              AppSpacing.sm,
                             ),
                             child: AppSidebarItem(
                               key: const ValueKey('sidebar-pinned-settings'),
@@ -357,19 +356,19 @@ class _SidebarBrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logoTile = Container(
-      width: 38,
-      height: 38,
+    final markerColor = finish.isDark ? accent.light : accent.onLightSurface;
+    final logoPlaque = Container(
+      width: 36,
+      height: 36,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: AppRadii.smAll,
-        border: Border.all(color: accent.primary.withValues(alpha: 0.48)),
+        color: const Color(0xFFFAF8F5),
+        border: Border.all(color: finish.divider, width: 1),
       ),
       child: Image.asset(
         QbLogo.asset,
-        width: 30,
-        height: 30,
+        width: 28,
+        height: 28,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
         semanticLabel: 'Queen Builders logo',
@@ -382,11 +381,11 @@ class _SidebarBrandHeader extends StatelessWidget {
         fit: BoxFit.scaleDown,
         alignment: collapsed ? Alignment.center : Alignment.centerLeft,
         child: collapsed
-            ? logoTile
+            ? logoPlaque
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  logoTile,
+                  logoPlaque,
                   const SizedBox(width: 10),
                   Column(
                     mainAxisSize: MainAxisSize.min,
@@ -395,25 +394,34 @@ class _SidebarBrandHeader extends StatelessWidget {
                       Text(
                         'QUEEN BUILDERS',
                         style: TextStyle(
-                          fontFamily: AppFonts.brand,
-                          fontSize: 13.5,
+                          fontFamily: 'BarlowCondensed',
+                          fontFamilyFallback: AppFonts.fallback,
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: finish.selectedText,
-                          letterSpacing: 0.75,
-                          height: 1.2,
+                          letterSpacing: 0.9,
+                          height: 1.05,
                         ),
                       ),
-                      const SizedBox(height: 1),
-                      Text(
-                        roleLabel.toUpperCase(),
-                        style: TextStyle(
-                          fontFamily: AppFonts.body,
-                          color: finish.text,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.65,
-                          height: 1.25,
-                        ),
+                      const SizedBox(height: 3),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(width: 4, height: 4, color: markerColor),
+                          const SizedBox(width: 6),
+                          Text(
+                            roleLabel.toUpperCase(),
+                            style: TextStyle(
+                              fontFamily: 'Barlow',
+                              fontFamilyFallback: AppFonts.fallback,
+                              color: finish.text,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.9,
+                              height: 1.15,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -427,12 +435,12 @@ class _SidebarBrandHeader extends StatelessWidget {
             message: 'Expand sidebar',
             child: Material(
               color: Colors.transparent,
-              borderRadius: AppRadii.mdAll,
               child: InkWell(
                 key: const ValueKey('sidebar-logo-expand'),
                 onTap: onExpand,
-                borderRadius: AppRadii.mdAll,
-                hoverColor: accent.primary.withValues(alpha: 0.14),
+                hoverColor: finish.isDark
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : Colors.black.withValues(alpha: 0.05),
                 child: brandContent,
               ),
             ),
@@ -443,7 +451,9 @@ class _SidebarBrandHeader extends StatelessWidget {
       height: AppTopBar.height,
       decoration: BoxDecoration(
         color: finish.background,
-        border: Border(bottom: BorderSide(color: finish.divider)),
+        border: Border(
+          bottom: BorderSide(color: finish.divider, width: 1.5),
+        ),
       ),
       padding: EdgeInsets.symmetric(
         horizontal: collapsed ? 8 : AppSpacing.sm + 2,
@@ -503,7 +513,7 @@ class _SidebarUserFooter extends StatelessWidget {
 
     if (compact) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md + 2),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -511,27 +521,24 @@ class _SidebarUserFooter extends StatelessWidget {
               message: '$name · ${role.label}',
               child: InkWell(
                 onTap: () => showProfileDialog(context),
-                customBorder: const CircleBorder(),
                 child: Container(
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: accent.primary.withValues(alpha: 0.5),
-                      width: 1,
-                    ),
+                    border: Border.all(color: finish.divider, width: 1),
                   ),
                   child: CircleAvatar(
-                    radius: 16,
+                    radius: 15,
                     backgroundColor: finish.raised,
                     foregroundColor: activeTextColor,
                     child: Text(
                       initials,
                       style: TextStyle(
-                        fontFamily: AppFonts.display,
-                        fontSize: 12.5,
+                        fontFamily: 'BarlowCondensed',
+                        fontFamilyFallback: AppFonts.fallback,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: activeTextColor,
+                        letterSpacing: 0.4,
                       ),
                     ),
                   ),
@@ -553,35 +560,34 @@ class _SidebarUserFooter extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Material(
-        color: Colors.transparent,
+        color: finish.raised,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: finish.divider, width: 1),
+        ),
         child: ListTile(
-          tileColor: finish.raised,
-          shape: RoundedRectangleBorder(
-            borderRadius: AppRadii.mdAll,
-            side: BorderSide(color: finish.divider),
-          ),
-          contentPadding: const EdgeInsets.fromLTRB(10, 2, 6, 2),
+          dense: true,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+          contentPadding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
           horizontalTitleGap: 10,
           onTap: () => showProfileDialog(context),
           leading: ClipPath(
-            clipper: const HexagonClipper(),
+            clipper: const ChamferedSquareClipper(),
             child: Container(
-              width: 36,
-              height: 36,
+              width: 34,
+              height: 34,
               color: accent.primary,
               alignment: Alignment.center,
               child: Text(
                 initials,
                 style: TextStyle(
-                  fontFamily: 'Outfit',
-                  fontFamilyFallback: const [
-                    AppFonts.body,
-                    ...AppFonts.fallback,
-                  ],
-                  fontSize: 12,
+                  fontFamily: 'BarlowCondensed',
+                  fontFamilyFallback: AppFonts.fallback,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
                   color: onAccent,
                 ),
               ),
@@ -592,21 +598,26 @@ class _SidebarUserFooter extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
+              fontFamily: 'Barlow',
+              fontFamilyFallback: AppFonts.fallback,
               color: finish.selectedText,
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              height: 1.25,
+              height: 1.2,
             ),
           ),
           subtitle: Text(
-            role.label,
+            role.label.toUpperCase(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
+              fontFamily: 'Barlow',
+              fontFamilyFallback: AppFonts.fallback,
               color: finish.text,
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: FontWeight.w600,
-              height: 1.3,
+              letterSpacing: 0.7,
+              height: 1.35,
             ),
           ),
           trailing: onSignOut == null
@@ -640,7 +651,7 @@ class _ChromeIconButton extends StatelessWidget {
   final AppAccentPalette accent;
   final VoidCallback onPressed;
 
-  static const double _size = 32;
+  static const double _size = 30;
 
   @override
   Widget build(BuildContext context) {
@@ -655,63 +666,93 @@ class _ChromeIconButton extends StatelessWidget {
         style: IconButton.styleFrom(
           backgroundColor: finish.raised,
           foregroundColor: finish.text,
-          hoverColor: accent.primary.withValues(alpha: 0.14),
+          hoverColor: finish.isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.black.withValues(alpha: 0.06),
           shape: RoundedRectangleBorder(
-            borderRadius: AppRadii.smAll,
-            side: BorderSide(color: finish.divider),
+            borderRadius: BorderRadius.zero,
+            side: BorderSide(color: finish.divider, width: 1),
           ),
         ),
-        icon: Icon(icon, size: 17),
+        icon: Icon(icon, size: 16),
       ),
     );
   }
 }
 
 class _SidebarGridPainter extends CustomPainter {
-  const _SidebarGridPainter({required this.accent, required this.isLight});
+  const _SidebarGridPainter({required this.divider, required this.isLight});
 
-  final Color accent;
+  final Color divider;
   final bool isLight;
 
-  static const double _minorStep = 28;
-  static const double _majorStep = _minorStep * 5;
+  static const double _minorStep = 32;
+  static const double _majorStep = 128;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final glowRect = Rect.fromCircle(
-      center: Offset(size.width * 0.2, 48),
-      radius: size.width * 1.15,
-    );
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          accent.withValues(alpha: isLight ? 0.05 : 0.08),
-          Colors.transparent,
-        ],
-      ).createShader(glowRect);
-    canvas.drawRect(Offset.zero & size, glowPaint);
-
-    final opacity = isLight ? 0.28 : 0.48;
     final minor = Paint()
-      ..color = accent.withValues(alpha: 0.05 * opacity)
+      ..color = divider.withValues(alpha: isLight ? 0.24 : 0.30)
       ..strokeWidth = 1;
     final major = Paint()
-      ..color = accent.withValues(alpha: 0.11 * opacity)
+      ..color = divider.withValues(alpha: isLight ? 0.45 : 0.55)
       ..strokeWidth = 1;
 
-    for (double x = 0; x <= size.width; x += _minorStep) {
-      final paint = x % _majorStep == 0 ? major : minor;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    for (double x = _minorStep; x < size.width; x += _minorStep) {
+      final isMajor = (x % _majorStep) < 0.5;
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, size.height),
+        isMajor ? major : minor,
+      );
     }
-    for (double y = 0; y <= size.height; y += _minorStep) {
-      final paint = y % _majorStep == 0 ? major : minor;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    for (double y = _minorStep; y < size.height; y += _minorStep) {
+      final isMajor = (y % _majorStep) < 0.5;
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        isMajor ? major : minor,
+      );
+    }
+
+    // Graduated architectural ruler ticks along the inner right border
+    for (double y = 16; y < size.height; y += 32) {
+      final isMajor = (y % 128) == 16;
+      final tickLen = isMajor ? 7.0 : 3.5;
+      canvas.drawLine(
+        Offset(size.width - tickLen, y),
+        Offset(size.width, y),
+        isMajor ? major : minor,
+      );
     }
   }
 
   @override
   bool shouldRepaint(covariant _SidebarGridPainter oldDelegate) =>
-      oldDelegate.accent != accent || oldDelegate.isLight != isLight;
+      oldDelegate.divider != divider || oldDelegate.isLight != isLight;
+}
+
+/// Architectural chamfered-corner square stamp for the expanded user avatar.
+class ChamferedSquareClipper extends CustomClipper<Path> {
+  const ChamferedSquareClipper({this.cut = 6.0});
+  final double cut;
+
+  @override
+  Path getClip(Size size) {
+    final c = math.min(cut, math.min(size.width, size.height) * 0.25);
+    return Path()
+      ..moveTo(c, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height - c)
+      ..lineTo(size.width - c, size.height)
+      ..lineTo(0, size.height)
+      ..lineTo(0, c)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant ChamferedSquareClipper oldClipper) =>
+      oldClipper.cut != cut;
 }
 
 class HexagonClipper extends CustomClipper<Path> {
@@ -756,38 +797,39 @@ String _initials(String name) {
 }
 
 class _GroupHeading extends StatelessWidget {
-  const _GroupHeading(this.label, {required this.first, required this.color});
+  const _GroupHeading(
+    this.label, {
+    required this.first,
+    required this.color,
+    required this.ruleColor,
+  });
+
   final String label;
   final bool first;
   final Color color;
+  final Color ruleColor;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        10,
-        first ? 0 : AppSpacing.md + 2,
-        10,
+        8,
+        first ? 0 : AppSpacing.md + 4,
+        8,
         AppSpacing.sm,
       ),
       child: Row(
         children: [
-          Container(
-            width: 10,
-            height: 1.5,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(1),
-            ),
-          ),
+          Container(width: 8, height: 1.5, color: color),
           const SizedBox(width: 7),
-          Expanded(
+          Flexible(
             child: Text(
               label.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: AppFonts.body,
+                fontFamily: 'Barlow',
+                fontFamilyFallback: AppFonts.fallback,
                 color: color,
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
@@ -795,6 +837,8 @@ class _GroupHeading extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 8),
+          Expanded(child: Container(height: 1, color: ruleColor)),
         ],
       ),
     );
