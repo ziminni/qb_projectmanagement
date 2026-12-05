@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_radii.dart';
+import '../../../core/constants/app_fonts.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/di/service_locator.dart';
-import '../../../core/theme/app_motion.dart';
 import '../../../core/layout/role_navigation.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../data/repositories/mock_data.dart';
 import '../../../data/services/auth_rules.dart';
 import '../../../routes/routes.dart';
@@ -15,13 +14,188 @@ import '../viewmodels/forgot_password_viewmodel.dart';
 import '../viewmodels/login_viewmodel.dart';
 import 'auth_demo_accounts.dart';
 
+// ---------------------------------------------------------------------------
+// Palette & typography tokens matching LandingPage (Ikebana Ma Alcove)
+// ---------------------------------------------------------------------------
+
+abstract final class _ModalAlcove {
+  static const plaster = Color(0xFFF3EFEA);
+  static const plasterDeep = Color(0xFFE9E3DA);
+  static const vellumField = Color(0xFFFAF8F5);
+  static const ink = Color(0xFF2B2723);
+  static const inkMuted = Color(0xFF6B635B);
+  static const iris = Color(0xFF254E9B);
+  static const irisHover = Color(0xFF1D3F7E);
+  static const bronze = Color(0xFF6E563F);
+  static const bronzeRule = Color(0xFFD5CCC0);
+  static const error = Color(0xFFB4342A);
+  static const errorBg = Color(0xFFF7EAE8);
+  static const success = Color(0xFF1E5E3A);
+  static const successBg = Color(0xFFE8F1EC);
+
+  static const _fallback = AppFonts.fallback;
+
+  static TextStyle display(
+    double size, {
+    FontWeight weight = FontWeight.w700,
+    Color color = ink,
+    double height = 1.04,
+    double letterSpacing = -0.4,
+  }) => TextStyle(
+    fontFamily: 'BarlowCondensed',
+    fontFamilyFallback: _fallback,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
+
+  static TextStyle body(
+    double size, {
+    FontWeight weight = FontWeight.w400,
+    Color color = ink,
+    double height = 1.45,
+    double letterSpacing = 0,
+  }) => TextStyle(
+    fontFamily: 'Barlow',
+    fontFamilyFallback: _fallback,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
+
+  static ThemeData theme(BuildContext context) {
+    final base = Theme.of(context);
+    const borderEnabled = OutlineInputBorder(
+      borderRadius: BorderRadius.zero,
+      borderSide: BorderSide(color: bronzeRule, width: 1),
+    );
+    const borderFocused = OutlineInputBorder(
+      borderRadius: BorderRadius.zero,
+      borderSide: BorderSide(color: iris, width: 1.8),
+    );
+    const borderError = OutlineInputBorder(
+      borderRadius: BorderRadius.zero,
+      borderSide: BorderSide(color: error, width: 1.4),
+    );
+    const borderFocusedError = OutlineInputBorder(
+      borderRadius: BorderRadius.zero,
+      borderSide: BorderSide(color: error, width: 1.8),
+    );
+
+    return base.copyWith(
+      scaffoldBackgroundColor: plaster,
+      canvasColor: vellumField,
+      colorScheme: base.colorScheme.copyWith(
+        primary: iris,
+        onPrimary: Colors.white,
+        surface: plaster,
+        onSurface: ink,
+        error: error,
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: iris,
+        selectionColor: iris.withValues(alpha: 0.18),
+        selectionHandleColor: iris,
+      ),
+      textTheme: base.textTheme.copyWith(
+        bodyLarge: body(15.5, weight: FontWeight.w500),
+        bodyMedium: body(14.5),
+        bodySmall: body(12.5, color: inkMuted),
+        titleMedium: body(15.5, weight: FontWeight.w500),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: vellumField,
+        isDense: false,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        labelStyle: body(14.5, color: inkMuted),
+        floatingLabelStyle: body(13.5, weight: FontWeight.w600, color: iris),
+        hintStyle: body(14.5, color: inkMuted),
+        helperStyle: body(12.5, color: inkMuted),
+        errorStyle: body(12.5, weight: FontWeight.w500, color: error),
+        prefixIconColor: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.error)) return error;
+          if (states.contains(WidgetState.focused)) return iris;
+          return bronze;
+        }),
+        suffixIconColor: WidgetStateColor.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) return iris;
+          return inkMuted;
+        }),
+        border: borderEnabled,
+        enabledBorder: borderEnabled,
+        focusedBorder: borderFocused,
+        errorBorder: borderError,
+        focusedErrorBorder: borderFocusedError,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48)),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+          ),
+          elevation: const WidgetStatePropertyAll(0),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return iris.withValues(alpha: 0.45);
+            }
+            if (states.contains(WidgetState.hovered) ||
+                states.contains(WidgetState.pressed)) {
+              return irisHover;
+            }
+            return iris;
+          }),
+          foregroundColor: const WidgetStatePropertyAll(Colors.white),
+          textStyle: WidgetStatePropertyAll(
+            body(15, weight: FontWeight.w600, letterSpacing: 0.4),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return inkMuted.withValues(alpha: 0.5);
+            }
+            if (states.contains(WidgetState.hovered) ||
+                states.contains(WidgetState.focused)) {
+              return iris;
+            }
+            return bronze;
+          }),
+          overlayColor: WidgetStatePropertyAll(iris.withValues(alpha: 0.08)),
+          textStyle: WidgetStatePropertyAll(
+            body(14, weight: FontWeight.w600, letterSpacing: 0.1),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Opens the sign-in modal over the current (public) page.
 Future<void> showLoginDialog(BuildContext context) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close sign in',
-    barrierColor: Colors.black.withValues(alpha: 0.55),
+    barrierColor: const Color(0xFF1E1B18).withValues(alpha: 0.62),
     transitionDuration: AppMotion.medium,
     pageBuilder: (_, _, _) => const LoginDialog(),
     transitionBuilder: (context, animation, _, child) =>
@@ -173,66 +347,89 @@ class _LoginDialogState extends State<LoginDialog> {
   @override
   Widget build(BuildContext context) {
     final phone = MediaQuery.sizeOf(context).width < 480;
-    return Dialog(
-      backgroundColor: AppColors.surface,
-      surfaceTintColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: phone ? AppSpacing.lg : AppSpacing.xl,
-        vertical: AppSpacing.xl,
-      ),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadii.xlAll),
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: ListenableBuilder(
-          listenable: Listenable.merge([_login, _reset]),
-          builder: (context, _) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Header(onClose: _closeDialog),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    phone ? AppSpacing.xl : AppSpacing.xxl,
-                    AppSpacing.xl,
-                    phone ? AppSpacing.xl : AppSpacing.xxl,
-                    AppSpacing.xl,
-                  ),
-                  // The card resizes smoothly as it swaps between sign-in
-                  // and password reset.
-                  child: AnimatedSize(
-                    duration: AppMotion.medium,
-                    curve: AppMotion.enter,
-                    alignment: Alignment.topCenter,
-                    child: AnimatedSwitcher(
-                      duration: AppMotion.medium,
-                      switchInCurve: AppMotion.switchIn,
-                      switchOutCurve: AppMotion.switchOut,
-                      layoutBuilder: (current, previous) => Stack(
-                        alignment: Alignment.topCenter,
-                        children: [...previous, ?current],
-                      ),
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(
-                          position: Tween(
-                            begin: const Offset(0.03, 0),
-                            end: Offset.zero,
-                          ).animate(animation),
-                          child: child,
-                        ),
-                      ),
-                      child: _mustSetPassword
-                          ? _buildFirstLoginPassword(context)
-                          : _forgot
-                          ? _buildReset(context)
-                          : _buildLogin(context),
-                    ),
-                  ),
-                ),
+    return Theme(
+      data: _ModalAlcove.theme(context),
+      child: Dialog(
+        backgroundColor: _ModalAlcove.plaster,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: phone ? AppSpacing.lg : AppSpacing.xl,
+          vertical: AppSpacing.xl,
+        ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: _ModalAlcove.bronze, width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: _ModalAlcove.plaster,
+            boxShadow: [
+              BoxShadow(
+                color: _ModalAlcove.ink.withValues(alpha: 0.24),
+                blurRadius: 28,
+                offset: const Offset(0, 14),
               ),
             ],
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 448),
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_login, _reset]),
+              builder: (context, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Header(onClose: _closeDialog),
+                  Flexible(
+                    child: CustomPaint(
+                      painter: const _ModalGridPainter(),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(
+                          phone ? AppSpacing.xl : AppSpacing.xxl,
+                          AppSpacing.xl,
+                          phone ? AppSpacing.xl : AppSpacing.xxl,
+                          AppSpacing.xl,
+                        ),
+                        // The card resizes smoothly as it swaps between sign-in
+                        // and password reset.
+                        child: AnimatedSize(
+                          duration: AppMotion.medium,
+                          curve: AppMotion.enter,
+                          alignment: Alignment.topCenter,
+                          child: AnimatedSwitcher(
+                            duration: AppMotion.medium,
+                            switchInCurve: AppMotion.switchIn,
+                            switchOutCurve: AppMotion.switchOut,
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.topCenter,
+                              children: [...previous, ?current],
+                            ),
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: Tween(
+                                      begin: const Offset(0.03, 0),
+                                      end: Offset.zero,
+                                    ).animate(animation),
+                                    child: child,
+                                  ),
+                                ),
+                            child: _mustSetPassword
+                                ? _buildFirstLoginPassword(context)
+                                : _forgot
+                                ? _buildReset(context)
+                                : _buildLogin(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -240,23 +437,18 @@ class _LoginDialogState extends State<LoginDialog> {
   }
 
   Widget _buildFirstLoginPassword(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       key: const ValueKey('first-login-password'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           'Set your new password',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: _ModalAlcove.display(34, weight: FontWeight.w700),
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: 6),
         Text(
           'Since this is your first time signing in with a temporary password, please choose a new password to continue.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: _ModalAlcove.body(14.5, color: _ModalAlcove.inkMuted),
         ),
         const SizedBox(height: AppSpacing.xl),
         Form(
@@ -268,14 +460,17 @@ class _LoginDialogState extends State<LoginDialog> {
                 controller: _newPassword,
                 autofocus: true,
                 obscureText: _obscureNew,
+                style: _ModalAlcove.body(15, weight: FontWeight.w500),
                 decoration: InputDecoration(
                   labelText: 'New password',
                   helperText: 'At least 8 characters with a letter and a digit',
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscureNew
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
+                      size: 20,
                     ),
                     onPressed: () => setState(() => _obscureNew = !_obscureNew),
                   ),
@@ -286,8 +481,10 @@ class _LoginDialogState extends State<LoginDialog> {
               TextFormField(
                 controller: _confirmPassword,
                 obscureText: _obscureNew,
+                style: _ModalAlcove.body(15, weight: FontWeight.w500),
                 decoration: const InputDecoration(
                   labelText: 'Confirm new password',
+                  prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
                 ),
                 validator: (v) {
                   if (v == null || v.isEmpty) {
@@ -302,17 +499,14 @@ class _LoginDialogState extends State<LoginDialog> {
               ),
               if (_login.error != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  _login.error!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.error,
-                  ),
-                ),
+                _ErrorBanner(message: _login.error!),
               ],
               const SizedBox(height: AppSpacing.xl),
               FilledButton(
                 onPressed: _login.isBusy ? null : _saveFirstPassword,
-                child: const Text('Confirm & continue'),
+                child: _login.isBusy
+                    ? const _BusySpinner()
+                    : const Text('Confirm & continue'),
               ),
               const SizedBox(height: AppSpacing.sm),
               TextButton(
@@ -327,23 +521,18 @@ class _LoginDialogState extends State<LoginDialog> {
   }
 
   Widget _buildLogin(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       key: const ValueKey('login'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           'Welcome back',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: _ModalAlcove.display(34, weight: FontWeight.w700),
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: 6),
         Text(
           'Sign in with your company account.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: _ModalAlcove.body(15, color: _ModalAlcove.inkMuted),
         ),
         const SizedBox(height: AppSpacing.xl),
         AutofillGroup(
@@ -365,9 +554,10 @@ class _LoginDialogState extends State<LoginDialog> {
                 TextFormField(
                   controller: _email,
                   autofocus: true,
+                  style: _ModalAlcove.body(15, weight: FontWeight.w500),
                   decoration: const InputDecoration(
                     labelText: 'Email',
-                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                    prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
@@ -378,16 +568,21 @@ class _LoginDialogState extends State<LoginDialog> {
                 TextFormField(
                   controller: _password,
                   obscureText: _obscure,
+                  style: _ModalAlcove.body(15, weight: FontWeight.w500),
                   autofillHints: const [AutofillHints.password],
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 20,
+                    ),
                     suffixIcon: IconButton(
                       tooltip: _obscure ? 'Show password' : 'Hide password',
                       icon: Icon(
                         _obscure
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
+                        size: 20,
                       ),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
@@ -395,6 +590,7 @@ class _LoginDialogState extends State<LoginDialog> {
                   onFieldSubmitted: (_) => _signIn(),
                   validator: AuthRules.validatePasswordPresent,
                 ),
+                const SizedBox(height: 4),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
@@ -402,6 +598,7 @@ class _LoginDialogState extends State<LoginDialog> {
                     child: const Text('Forgot password?'),
                   ),
                 ),
+                const SizedBox(height: 4),
                 if (_signInNotice != null) ...[
                   _SuccessBanner(message: _signInNotice!),
                   const SizedBox(height: AppSpacing.md),
@@ -412,14 +609,8 @@ class _LoginDialogState extends State<LoginDialog> {
                 ],
                 FilledButton(
                   onPressed: _login.isBusy ? null : _signIn,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
                   child: _login.isBusy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const _BusySpinner()
                       : const Text('Sign in'),
                 ),
               ],
@@ -431,7 +622,6 @@ class _LoginDialogState extends State<LoginDialog> {
   }
 
   Widget _buildReset(BuildContext context) {
-    final theme = Theme.of(context);
     final sentTo = _reset.sentTo;
     return Column(
       key: const ValueKey('reset'),
@@ -439,20 +629,16 @@ class _LoginDialogState extends State<LoginDialog> {
       children: [
         Text(
           'Reset your password',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: _ModalAlcove.display(34, weight: FontWeight.w700),
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: 6),
         Text(
           sentTo == null
               ? 'Enter your account email to request a 6-digit reset code.'
               : 'If $sentTo belongs to an account, a 6-digit reset code has '
                     'been generated. Check your email or ask your system '
                     'administrator for the code, then enter it below.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
-          ),
+          style: _ModalAlcove.body(14.5, color: _ModalAlcove.inkMuted),
         ),
         const SizedBox(height: AppSpacing.xl),
         if (sentTo == null)
@@ -464,9 +650,10 @@ class _LoginDialogState extends State<LoginDialog> {
                 TextFormField(
                   controller: _resetEmail,
                   autofocus: true,
+                  style: _ModalAlcove.body(15, weight: FontWeight.w500),
                   decoration: const InputDecoration(
                     labelText: 'Email',
-                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                    prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   onFieldSubmitted: (_) => _sendReset(),
@@ -479,14 +666,8 @@ class _LoginDialogState extends State<LoginDialog> {
                 const SizedBox(height: AppSpacing.lg),
                 FilledButton(
                   onPressed: _reset.isBusy ? null : _sendReset,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
                   child: _reset.isBusy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const _BusySpinner()
                       : const Text('Send reset code'),
                 ),
               ],
@@ -501,9 +682,10 @@ class _LoginDialogState extends State<LoginDialog> {
                 TextFormField(
                   controller: _resetCode,
                   autofocus: true,
+                  style: _ModalAlcove.body(15, weight: FontWeight.w500),
                   decoration: const InputDecoration(
                     labelText: '6-digit reset code',
-                    prefixIcon: Icon(Icons.pin_outlined),
+                    prefixIcon: Icon(Icons.pin_outlined, size: 20),
                   ),
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
@@ -519,16 +701,21 @@ class _LoginDialogState extends State<LoginDialog> {
                 TextFormField(
                   controller: _resetNewPassword,
                   obscureText: _obscureReset,
+                  style: _ModalAlcove.body(15, weight: FontWeight.w500),
                   decoration: InputDecoration(
                     labelText: 'New password',
                     helperText:
                         'At least 8 characters with a letter and a digit',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    prefixIcon: const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 20,
+                    ),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscureReset
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
+                        size: 20,
                       ),
                       onPressed: () =>
                           setState(() => _obscureReset = !_obscureReset),
@@ -541,9 +728,10 @@ class _LoginDialogState extends State<LoginDialog> {
                 TextFormField(
                   controller: _resetConfirmPassword,
                   obscureText: _obscureReset,
+                  style: _ModalAlcove.body(15, weight: FontWeight.w500),
                   decoration: const InputDecoration(
                     labelText: 'Confirm new password',
-                    prefixIcon: Icon(Icons.lock_outline_rounded),
+                    prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
                   ),
                   validator: (v) {
                     if (v == null || v.isEmpty) {
@@ -563,14 +751,8 @@ class _LoginDialogState extends State<LoginDialog> {
                 const SizedBox(height: AppSpacing.lg),
                 FilledButton(
                   onPressed: _reset.isBusy ? null : _confirmReset,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
                   child: _reset.isBusy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const _BusySpinner()
                       : const Text('Reset password'),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -586,10 +768,22 @@ class _LoginDialogState extends State<LoginDialog> {
         const SizedBox(height: AppSpacing.sm),
         TextButton.icon(
           onPressed: () => _showForgot(false),
-          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+          icon: const Icon(Icons.arrow_back_rounded, size: 17),
           label: const Text('Back to sign in'),
         ),
       ],
+    );
+  }
+}
+
+class _BusySpinner extends StatelessWidget {
+  const _BusySpinner();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.square(
+      dimension: 18,
+      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
     );
   }
 }
@@ -601,35 +795,114 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.lg,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 14, AppSpacing.sm, 14),
       decoration: const BoxDecoration(
-        color: AppColors.chrome,
+        color: _ModalAlcove.plasterDeep,
         border: Border(
-          bottom: BorderSide(color: AppColors.brandGold, width: 2),
+          bottom: BorderSide(color: _ModalAlcove.bronze, width: 2),
         ),
       ),
       child: Row(
         children: [
-          const Expanded(
-            child: Align(
+          Image.asset(
+            QbLogo.asset,
+            height: 30,
+            filterQuality: FilterQuality.medium,
+            semanticLabel: 'Queen Builders logo',
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: QbLogo(size: 38, onDark: true),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'QUEEN BUILDERS',
+                    style: _ModalAlcove.display(
+                      18,
+                      weight: FontWeight.w700,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 1,
+                    height: 13,
+                    color: _ModalAlcove.bronzeRule,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'CPMS',
+                    style: _ModalAlcove.body(
+                      11.5,
+                      weight: FontWeight.w600,
+                      color: _ModalAlcove.bronze,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           IconButton(
             tooltip: 'Close',
+            style: IconButton.styleFrom(
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.zero,
+              ),
+            ),
             onPressed: onClose,
-            icon: const Icon(Icons.close_rounded, color: AppColors.chromeText),
+            icon: const Icon(
+              Icons.close_rounded,
+              size: 20,
+              color: _ModalAlcove.ink,
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+class _ModalGridPainter extends CustomPainter {
+  const _ModalGridPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = _ModalAlcove.bronze.withValues(alpha: 0.045)
+      ..strokeWidth = 1.0;
+
+    final cornerPaint = Paint()
+      ..color = _ModalAlcove.bronze.withValues(alpha: 0.28)
+      ..strokeWidth = 1.2;
+
+    const step = 48.0;
+    for (var x = step; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+    for (var y = step; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    // Subtle architectural corner registration brackets at bottom corners
+    if (size.width > 64 && size.height > 64) {
+      const inset = 10.0;
+      const arm = 12.0;
+      final b = size.height - inset;
+      final r = size.width - inset;
+      canvas.drawLine(Offset(inset, b), Offset(inset + arm, b), cornerPaint);
+      canvas.drawLine(Offset(inset, b), Offset(inset, b - arm), cornerPaint);
+      canvas.drawLine(Offset(r, b), Offset(r - arm, b), cornerPaint);
+      canvas.drawLine(Offset(r, b), Offset(r, b - arm), cornerPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _SuccessBanner extends StatelessWidget {
@@ -643,22 +916,26 @@ class _SuccessBanner extends StatelessWidget {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm + 2,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.successContainer,
-        borderRadius: AppRadii.mdAll,
+      decoration: BoxDecoration(
+        color: _ModalAlcove.successBg,
+        border: Border.all(color: _ModalAlcove.success.withValues(alpha: 0.45)),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.check_circle_outline_rounded,
             size: 18,
-            color: AppColors.success,
+            color: _ModalAlcove.success,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: AppColors.success, fontSize: 13),
+              style: _ModalAlcove.body(
+                13.5,
+                weight: FontWeight.w500,
+                color: _ModalAlcove.success,
+              ),
             ),
           ),
         ],
@@ -678,22 +955,26 @@ class _ErrorBanner extends StatelessWidget {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm + 2,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.errorContainer,
-        borderRadius: AppRadii.mdAll,
+      decoration: BoxDecoration(
+        color: _ModalAlcove.errorBg,
+        border: Border.all(color: _ModalAlcove.error.withValues(alpha: 0.45)),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.error_outline_rounded,
             size: 18,
-            color: AppColors.error,
+            color: _ModalAlcove.error,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: AppColors.error, fontSize: 13),
+              style: _ModalAlcove.body(
+                13.5,
+                weight: FontWeight.w500,
+                color: _ModalAlcove.error,
+              ),
             ),
           ),
         ],
